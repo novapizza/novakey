@@ -466,12 +466,18 @@ final class TelexEngine {
     /// there an appended vowel could never form a Vietnamese syllable (nucleus
     /// contiguity), so reinterpreting the key loses no legitimate input. Open
     /// nuclei ("khoeo", "xoong") keep the normal append/adjacent behavior.
+    ///
+    /// One open-nucleus case does fire: the key repeats the vowel right before
+    /// it, and only a tone key came between them -- "lojo" -> "lộ", "vieje" ->
+    /// "việ". No toned Vietnamese syllable ends in a doubled plain vowel, so
+    /// nothing legitimate is lost here either.
     private func isDeferredDoubleTrigger(_ ch: Character) -> Bool {
         guard ch == "a" || ch == "e" || ch == "o" else { return false }
-        guard buffer.hasEndingConsonant else { return false }
         guard let i = buffer.lastIndex(ofBase: ch) else { return false }
-        return buffer.chars[i].isVowel
-            && buffer.chars[i].modifier == .none
+        let target = buffer.chars[i]
+        guard target.isVowel, target.modifier == .none else { return false }
+        let afterTone = i + 1 == buffer.chars.count && buffer.currentTone != .none
+        return (buffer.hasEndingConsonant || afterTone)
             && SpellingChecker.isValidSyllable(buffer)
     }
 
@@ -482,13 +488,18 @@ final class TelexEngine {
         let oldText = buffer.text
         buffer.applyModifier(.circumflex, at: targetIdx)
         deferredTransform = true
+        replaceTone()
+        return buildReplacement(oldText: oldText, newText: buffer.text)
+    }
+
+    /// Move an existing tone mark to where the current nucleus wants it.
+    private func replaceTone() {
         if buffer.currentTone != .none,
            let currentToneIdx = buffer.toneIndex,
            let newPosition = TonePlacement.findTonePosition(in: buffer),
            newPosition != currentToneIdx {
             buffer.moveTone(to: newPosition)
         }
-        return buildReplacement(oldText: oldText, newText: buffer.text)
     }
 
     // MARK: - Vowel Modifier Handling
@@ -589,6 +600,8 @@ final class TelexEngine {
                                 buffer.applyModifier(.horn, at: targetIdx - 1)
                             }
                         }
+                        // A modified vowel attracts the tone: "muojw" -> "mượ".
+                        replaceTone()
                         let newText = buffer.text
                         return buildReplacement(oldText: oldText, newText: newText)
                     }

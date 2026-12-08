@@ -542,6 +542,16 @@ test("uow -> ươ (horn propagates to u)") {
 test("thuowng -> thương") {
     try expect(typeAndGetText("thuowng"), "th\u{01B0}\u{01A1}ng") // thương
 }
+test("tone typed before the modifier moves to the modified vowel") {
+    try expect(typeAndGetText("muojw"), "m\u{01B0}\u{1EE3}") // mượ
+    try expect(simulateApp("muojw"), "m\u{01B0}\u{1EE3}")
+    try expect(typeAndGetText("muojwn"), "m\u{01B0}\u{1EE3}n") // mượn
+    try expect(typeAndGetText("muojnw"), "m\u{01B0}\u{1EE3}n") // mượn
+    try expect(typeAndGetText("muowj"), "m\u{01B0}\u{1EE3}") // mượ
+    try expect(typeAndGetText("vijee"), "vi\u{1EC7}") // việ
+    try expect(simulateApp("vijeet"), "vi\u{1EC7}t") // việt
+    try expect(typeAndGetText("muajw"), "m\u{1EF1}a") // mựa (unchanged)
+}
 
 test("nuowcs -> nướcs? -> nước") {
     // n-u-o-w-c-s: uo+w->ươ, then c appended (ươc), then s tones ư -> ướ
@@ -986,6 +996,39 @@ test("deferred: nguyene -> nguyên") {
 }
 test("deferred: thana backspace count") {
     try expect(simulateDeferred("thana", deferred: true), "th\u{00E2}n")
+}
+
+// Deferred circumflex right after the vowel's own tone key (open syllable)
+test("deferred: lojo -> lộ") {
+    try expect(typeDeferred("lojo", deferred: true), "l\u{1ED9}")
+}
+test("deferred: laja -> lậ") {
+    try expect(typeDeferred("laja", deferred: true), "l\u{1EAD}")
+}
+test("deferred: leje -> lệ") {
+    try expect(typeDeferred("leje", deferred: true), "l\u{1EC7}")
+}
+test("deferred: Lojo / LOJO uppercase") {
+    try expect(typeDeferred("Lojo", deferred: true), "L\u{1ED9}")
+    try expect(typeDeferred("LOJO", deferred: true), "L\u{1ED8}")
+}
+test("deferred: lojo / laja backspace count") {
+    try expect(simulateDeferred("lojo", deferred: true), "l\u{1ED9}")
+    try expect(simulateDeferred("laja", deferred: true), "l\u{1EAD}")
+}
+test("deferred: mojot -> một, viejet -> việt") {
+    try expect(simulateDeferred("mojot", deferred: true), "m\u{1ED9}t")
+    try expect(simulateDeferred("viejet", deferred: true), "vi\u{1EC7}t")
+}
+test("deferred: lojoo escapes to lọo") {
+    try expect(typeDeferred("lojoo", deferred: true), "l\u{1ECD}o")
+}
+test("deferred: chuaran -> chuẩn, luajat -> luật (tone on earlier vowel)") {
+    try expect(simulateDeferred("chuaran", deferred: true), "chu\u{1EA9}n")
+    try expect(simulateDeferred("luajat", deferred: true), "lu\u{1EAD}t")
+}
+test("deferred off: lojo stays lọo") {
+    try expect(typeDeferred("lojo", deferred: false), "l\u{1ECD}o")
 }
 
 // Both forms + tone interplay

@@ -135,7 +135,13 @@ enum TonePlacement {
             return indices[0]
         }
 
-        // Both or neither have modifiers -> apply positional rules
+        // Both modified is "ươ": ơ is the main vowel, with or without a final
+        // consonant ("mượ" on the way to "mượn").
+        if firstMod != .none && secondMod != .none {
+            return indices[1]
+        }
+
+        // Neither has a modifier -> apply positional rules
 
         // With ending consonant: tone on the SECOND vowel
         // e.g., "toán", "hoàng", "uyên"

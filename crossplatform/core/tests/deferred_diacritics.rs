@@ -121,6 +121,80 @@ fn thana_backspace_count() {
 }
 
 // ============================================================
+// Deferred doubled vowel right after its own tone key (open syllable)
+// ============================================================
+
+#[test]
+fn lojo_to_lo_circumflex() {
+    assert_eq!(typ("lojo", true), "l\u{1ED9}"); // lộ
+}
+
+#[test]
+fn laja_to_la_circumflex() {
+    assert_eq!(typ("laja", true), "l\u{1EAD}"); // lậ
+}
+
+#[test]
+fn leje_to_le_circumflex() {
+    assert_eq!(typ("leje", true), "l\u{1EC7}"); // lệ
+}
+
+#[test]
+fn toned_double_every_tone() {
+    assert_eq!(typ("coso", true), "c\u{1ED1}"); // cố
+    assert_eq!(typ("cofo", true), "c\u{1ED3}"); // cồ
+    assert_eq!(typ("coro", true), "c\u{1ED5}"); // cổ
+    assert_eq!(typ("coxo", true), "c\u{1ED7}"); // cỗ
+}
+
+#[test]
+fn toned_double_uppercase() {
+    assert_eq!(typ("Lojo", true), "L\u{1ED9}"); // Lộ
+    assert_eq!(typ("LOJO", true), "L\u{1ED8}"); // LỘ
+}
+
+#[test]
+fn toned_double_backspace_count() {
+    assert_eq!(simulate_app("lojo", true), "l\u{1ED9}");
+    assert_eq!(simulate_app("laja", true), "l\u{1EAD}");
+}
+
+#[test]
+fn toned_double_continues_into_final() {
+    assert_eq!(simulate_app("mojot", true), "m\u{1ED9}t"); // một
+    assert_eq!(simulate_app("vieje", true), "vi\u{1EC7}"); // việ
+    assert_eq!(simulate_app("viejet", true), "vi\u{1EC7}t"); // việt
+}
+
+#[test]
+fn toned_double_survives_word_break() {
+    let (result, composed) = type_then_break("lojo", true);
+    assert_eq!(composed, "l\u{1ED9}");
+    assert_eq!(result, EngineResult::WordBreak);
+}
+
+#[test]
+fn lojoo_escapes() {
+    // n+1 convention: a third 'o' undoes the circumflex.
+    assert_eq!(typ("lojoo", true), "l\u{1ECD}o"); // lọo
+}
+
+#[test]
+fn toned_double_tone_on_earlier_vowel() {
+    // The tone may sit on an earlier vowel ("chủa"); the circumflex pulls it
+    // over, so the uâ words work tone-first too.
+    assert_eq!(simulate_app("chuaran", true), "chu\u{1EA9}n"); // chuẩn
+    assert_eq!(simulate_app("luajat", true), "lu\u{1EAD}t"); // luật
+    // Different vowel after the toned one — untouched.
+    assert_eq!(typ("hoaf", true), typ("hoaf", false));
+}
+
+#[test]
+fn toned_double_off_without_flag() {
+    assert_eq!(typ("lojo", false), "l\u{1ECD}o"); // lọo — unchanged default
+}
+
+// ============================================================
 // Both deferred forms + tone interplay
 // ============================================================
 
