@@ -405,6 +405,21 @@ fn uow_to_uo_horn() {
 fn thuowng() {
     assert_eq!(type_and_get_text("thuowng"), "th\u{01B0}\u{01A1}ng"); // thương
 }
+
+#[test]
+fn tone_before_modifier_moves_to_modified_vowel() {
+    // The tone was placed before the modifier key; it must follow the
+    // modified (main) vowel instead of staying where it first landed.
+    assert_eq!(type_and_get_text("muojw"), "m\u{01B0}\u{1EE3}"); // mượ
+    assert_eq!(simulate_app("muojw"), "m\u{01B0}\u{1EE3}");
+    assert_eq!(type_and_get_text("muojwn"), "m\u{01B0}\u{1EE3}n"); // mượn
+    assert_eq!(type_and_get_text("muojnw"), "m\u{01B0}\u{1EE3}n"); // mượn
+    assert_eq!(type_and_get_text("muowj"), "m\u{01B0}\u{1EE3}"); // mượ
+    assert_eq!(type_and_get_text("vijee"), "vi\u{1EC7}"); // việ
+    assert_eq!(simulate_app("vijeet"), "vi\u{1EC7}t"); // việt
+    // Unchanged: ưa keeps the tone on ư.
+    assert_eq!(type_and_get_text("muajw"), "m\u{1EF1}a"); // mựa
+}
 #[test]
 fn nuowcs() {
     assert_eq!(type_and_get_text("nuowcs"), "n\u{01B0}\u{1EDB}c"); // nước

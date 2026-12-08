@@ -526,21 +526,26 @@ impl TelexEngine {
     /// there an appended vowel could never form a Vietnamese syllable (nucleus
     /// contiguity), so reinterpreting the key loses no legitimate input. Open
     /// nuclei ("khoeo", "xoong") keep the normal append/adjacent behavior.
+    ///
+    /// One open-nucleus case does fire: the key repeats the vowel right before
+    /// it, and only a tone key came between them — "lojo" -> "lộ", "vieje" ->
+    /// "việ". No toned Vietnamese syllable ends in a doubled plain vowel, so
+    /// nothing legitimate is lost here either.
     fn is_deferred_double_trigger(&self, ch: char) -> bool {
         if !matches!(ch, 'a' | 'e' | 'o') {
             return false;
         }
-        if !self.buffer.has_ending_consonant() {
+        let i = match self.buffer.last_index_of_base(ch) {
+            Some(i) => i,
+            None => return false,
+        };
+        let target = self.buffer.chars[i];
+        if !target.is_vowel() || target.modifier != VowelModifier::Plain {
             return false;
         }
-        match self.buffer.last_index_of_base(ch) {
-            Some(i) => {
-                self.buffer.chars[i].is_vowel()
-                    && self.buffer.chars[i].modifier == VowelModifier::Plain
-                    && is_valid_syllable(&self.buffer)
-            }
-            None => false,
-        }
+        let after_tone =
+            i + 1 == self.buffer.count() && self.buffer.current_tone != ToneMark::None;
+        (self.buffer.has_ending_consonant() || after_tone) && is_valid_syllable(&self.buffer)
     }
 
     /// Apply a deferred circumflex ("thana" -> "thân") and re-place the tone,
@@ -550,16 +555,22 @@ impl TelexEngine {
         let old_text = self.buffer.text();
         self.buffer.apply_modifier(VowelModifier::Circumflex, target_idx);
         self.deferred_transform = true;
-        if self.buffer.current_tone != ToneMark::None {
-            if let Some(current_tone_idx) = self.buffer.tone_index {
-                if let Some(new_position) = find_tone_position(&self.buffer) {
-                    if new_position != current_tone_idx {
-                        self.buffer.move_tone(new_position);
-                    }
-                }
+        self.replace_tone();
+        self.build_replacement(&old_text, &self.buffer.text())
+    }
+
+    /// Move an existing tone mark to where the current nucleus wants it.
+    fn replace_tone(&mut self) {
+        if self.buffer.current_tone == ToneMark::None {
+            return;
+        }
+        if let (Some(current), Some(wanted)) =
+            (self.buffer.tone_index, find_tone_position(&self.buffer))
+        {
+            if wanted != current {
+                self.buffer.move_tone(wanted);
             }
         }
-        self.build_replacement(&old_text, &self.buffer.text())
     }
 
     /// Handle vowel modifier keys. Returns None if no modification can be applied.
@@ -671,6 +682,8 @@ impl TelexEngine {
                                 self.buffer.apply_modifier(VowelModifier::Horn, target_idx - 1);
                             }
                         }
+                        // A modified vowel attracts the tone: "muojw" -> "mượ".
+                        self.replace_tone();
                         let new_text = self.buffer.text();
                         return Some(self.build_replacement(&old_text, &new_text));
                     }

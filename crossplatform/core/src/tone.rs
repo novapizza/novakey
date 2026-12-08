@@ -117,7 +117,13 @@ fn position_for_vowel_cluster(
         return indices[0];
     }
 
-    // Both or neither have modifiers -> positional rules.
+    // Both modified is "ươ": ơ is the main vowel, with or without a final
+    // consonant ("mượ" on the way to "mượn").
+    if first_mod != VowelModifier::Plain && second_mod != VowelModifier::Plain {
+        return indices[1];
+    }
+
+    // Neither has a modifier -> positional rules.
 
     // With ending consonant: tone on the SECOND vowel (toán, hoàng, uyên).
     if has_ending_consonant {
