@@ -88,17 +88,20 @@ if [[ -n "${SIGN_IDENTITY:-}" ]]; then
     ADHOC=0
 else
     echo "▶ Signing (ad-hoc — local dev only, not distributable)..."
+    # No hardened runtime here: it enables library validation, which needs a
+    # matching Team ID. Ad-hoc signatures have none, so dyld would refuse to load
+    # Sparkle.framework and the app would crash at launch.
     # Sparkle's nested helpers/XPC first (inside-out), then its framework.
     SPARKLE="$FRAMEWORKS/Sparkle.framework"
     if [[ -d "$SPARKLE/Versions/B" ]]; then
         find "$SPARKLE/Versions/B" \( -name '*.xpc' -o -name '*.app' -o -type f -perm +111 \) \
             -print0 2>/dev/null | while IFS= read -r -d '' item; do
-            codesign --force --sign - --entitlements "$ENTITLEMENTS" --options runtime "$item" || true
+            codesign --force --sign - --entitlements "$ENTITLEMENTS" "$item" || true
         done
     fi
-    codesign --force --sign - --entitlements "$ENTITLEMENTS" --options runtime "$SPARKLE"
-    codesign --force --sign - --entitlements "$ENTITLEMENTS" --options runtime "$BIN"
-    codesign --force --sign - --entitlements "$ENTITLEMENTS" --options runtime "$APP"
+    codesign --force --sign - --entitlements "$ENTITLEMENTS" "$SPARKLE"
+    codesign --force --sign - --entitlements "$ENTITLEMENTS" "$BIN"
+    codesign --force --sign - --entitlements "$ENTITLEMENTS" "$APP"
     ADHOC=1
 fi
 
