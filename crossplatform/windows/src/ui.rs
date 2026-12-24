@@ -142,6 +142,7 @@ enum Region {
     AppRemove(usize),
     AppAdd,
     ThemePick,
+    Licenses,
     Ok,
     Minimize,
     Close,
@@ -756,6 +757,7 @@ unsafe fn activate(hwnd: HWND, region: Region, hit_rect: RECT) {
         }
         Region::ToggleAbbrev => send_cmd(main_hwnd, CMD_ABBREVIATIONS),
         Region::AbbrevEdit => crate::abbrev_dialog::open(hwnd),
+        Region::Licenses => crate::licenses::show(|problem| crate::notify(problem, true)),
         Region::ToggleAutostart => send_cmd(main_hwnd, CMD_AUTOSTART),
         Region::ToggleSound => send_cmd(main_hwnd, CMD_PLAYSOUND),
         Region::ToggleFix => send_cmd(main_hwnd, CMD_AUTOCOMPLETE),
@@ -1623,6 +1625,9 @@ unsafe fn paint_content(hdc: HDC, cw: i32, v: &View, f: &Fonts, hits: &mut Vec<(
 
     // ----- Footer: settings apply at once, so OK just closes -----
     etched_line(hdc, rect(gl, y, gr, y));
+    let licenses = rect(gl, y + 12, gl + 110, y + 42);
+    push_button(hdc, licenses, "Licenses…", f.body, v.is_down(Region::Licenses), false);
+    hits.push((Region::Licenses, licenses));
     let ok = rect(gr - 96, y + 12, gr, y + 42);
     push_button(hdc, ok, "OK", f.bold, v.is_down(Region::Ok), true);
     hits.push((Region::Ok, ok));

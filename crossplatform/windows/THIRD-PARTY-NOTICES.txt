@@ -1,5 +1,6 @@
 novakey.exe contains the libraries below. The language data it downloads has its
-own notices, in the NOTICES.txt of each pack.
+own notices, in the NOTICES.txt of each pack. For the Rust standard library, see
+RUST-LIBRARY-NOTICES.html.
 
 ===============================================================================
 adler2 2.0.1 (0BSD OR MIT OR Apache-2.0)

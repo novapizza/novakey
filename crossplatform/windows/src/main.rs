@@ -16,6 +16,7 @@ mod focus;
 mod hook;
 mod hotkey;
 mod keys;
+mod licenses;
 mod overlay;
 mod packs;
 mod pairs;

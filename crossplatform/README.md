@@ -154,6 +154,10 @@ python -m http.server 8080 --bind 127.0.0.1 --directory target/packs
 $env:NOVAKEY_PACKS_URL = "http://127.0.0.1:8080"; target\release\novakey.exe
 ```
 
+**Licenses…** in Settings shows the notices of the libraries and the language data.
+They are built into the exe, because an update replaces only the exe. After changing
+dependencies or updating Rust, run `packs/exe_notices.py`.
+
 `windows/tests/e2e.ps1` types into its own test windows through the real hook.
 Quit NovaKey before running it.
 
