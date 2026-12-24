@@ -1,7 +1,7 @@
 //! main.rs
-//! NovaKey Windows entry point: a hidden message-only window that installs the
-//! low-level keyboard/mouse hooks, a foreground-change WinEvent hook, a tray
-//! icon, and a toggle hotkey, then runs a GetMessage pump.
+//! NovaKey Windows entry point: a hidden window that owns the tray icon, the
+//! toggle hotkey and a foreground-change WinEvent hook, then runs a GetMessage
+//! pump. The keyboard and mouse hooks run on their own thread (see hook.rs).
 //!
 //! Known limitation: a non-elevated low-level hook is inert while an elevated
 //! application has focus. Run NovaKey elevated to type into elevated apps.
@@ -13,6 +13,7 @@ mod apps;
 mod badge;
 mod hook;
 mod hotkey;
+mod pairs;
 mod sender;
 mod settings;
 mod tray;
@@ -20,7 +21,8 @@ mod updater;
 mod ui;
 mod vk;
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
+use std::sync::atomic::{AtomicIsize, Ordering};
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{
@@ -28,7 +30,6 @@ use windows::Win32::Foundation::{
 };
 use windows::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::System::Threading::{
     CreateMutexW, GetCurrentProcess, ProcessPowerThrottling, SetPriorityClass,
     SetProcessInformation, ABOVE_NORMAL_PRIORITY_CLASS, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
@@ -39,15 +40,14 @@ use windows::Win32::UI::HiDpi::{
     SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetLastInputInfo, RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, LASTINPUTINFO,
-    MOD_NOREPEAT,
+    RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_NOREPEAT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetForegroundWindow,
     GetMessageW, KillTimer, MessageBoxW, PostMessageW,
     PostQuitMessage, RegisterClassW, RegisterWindowMessageW, SetProcessDPIAware, SetTimer,
-    SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, EVENT_SYSTEM_FOREGROUND, HHOOK,
-    HMENU, MB_ICONINFORMATION, MB_ICONWARNING, MB_OK, MSG, WH_KEYBOARD_LL, WH_MOUSE_LL,
+    TranslateMessage, EVENT_SYSTEM_FOREGROUND,
+    HMENU, MB_ICONINFORMATION, MB_ICONWARNING, MB_OK, MSG,
     WINEVENT_OUTOFCONTEXT, WM_CLOSE, WM_COMMAND, WM_DESTROY, WM_DPICHANGED, WM_HOTKEY,
     WM_LBUTTONUP, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_THEMECHANGED, WM_TIMER, WNDCLASSW,
     WS_EX_TOOLWINDOW, WS_POPUP,
@@ -59,12 +59,6 @@ const HOTKEY_ID: i32 = 1;
 const TIMER_TRAY_RETRY: usize = 1;
 const TRAY_RETRY_MS: u32 = 2_000;
 
-/// Periodically checks that the low-level hooks are still installed.
-const TIMER_HOOK_WATCHDOG: usize = 2;
-const HOOK_WATCHDOG_MS: u32 = 3_000;
-/// Input the hooks haven't seen for this long means Windows dropped them.
-const HOOK_STALE_MS: u32 = 1_500;
-
 /// App-defined message the Settings window sends to (re)register the toggle
 /// hotkey: `wparam` = MOD_* bitmask, `lparam` = virtual-key. Returns 1 on
 /// success, 0 if the combination could not be registered.
@@ -75,23 +69,21 @@ thread_local! {
     pub(crate) static SETTINGS: RefCell<settings::Settings> =
         RefCell::new(settings::Settings::default());
 
-    /// Installed low-level hooks, kept so the watchdog can reinstall them.
-    static HOOKS: Cell<(HHOOK, HHOOK)> = Cell::new((HHOOK::default(), HHOOK::default()));
-
     /// Whether the toggle hotkey is currently registered. `RegisterHotKey` is
     /// first-come-first-served per session, so a combination another app already
     /// owns leaves us unbound — surfaced in the tray tooltip and Settings rather
     /// than failing silently.
     static HOTKEY_BOUND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 
-    /// The message window, so the keyboard hook can ask for a toggle.
-    static MAIN_HWND: std::cell::Cell<isize> = const { std::cell::Cell::new(0) };
-
     /// The app the user is typing in (normalized exe name), for the per-app
     /// rules. Only updated for real apps — not for NovaKey's own windows or the
     /// taskbar — so opening the tray menu still knows which app it is about.
     static CURRENT_APP: RefCell<Option<String>> = const { RefCell::new(None) };
 }
+
+/// The message window (0 until created). An atomic because the hook thread posts
+/// to it.
+static MAIN_HWND: AtomicIsize = AtomicIsize::new(0);
 
 /// The app the user is typing in, if it could be identified.
 pub(crate) fn current_app() -> Option<String> {
@@ -103,11 +95,11 @@ pub(crate) fn hotkey_bound() -> bool {
     HOTKEY_BOUND.with(|b| b.get())
 }
 
-/// Ask the pump to toggle the language. Called from the keyboard hook when a
-/// modifier-only shortcut completes; posted rather than handled inline so the
-/// hook returns immediately (a slow hook gets dropped by Windows).
+/// Ask the pump to toggle the language. Called on the hook thread when a
+/// modifier-only shortcut completes; posted so the hook returns immediately (a
+/// slow hook gets dropped by Windows).
 pub(crate) fn post_toggle() {
-    let hwnd = MAIN_HWND.with(|h| h.get());
+    let hwnd = MAIN_HWND.load(Ordering::Relaxed);
     if hwnd == 0 {
         return;
     }
@@ -246,12 +238,7 @@ unsafe fn run() {
         Err(_) => return,
     };
 
-    MAIN_HWND.with(|h| h.set(hwnd.0 as isize));
-
-    // Install the low-level keyboard and mouse hooks on this thread, and keep
-    // checking they stay installed.
-    install_hooks();
-    SetTimer(hwnd, TIMER_HOOK_WATCHDOG, HOOK_WATCHDOG_MS, None);
+    MAIN_HWND.store(hwnd.0 as isize, Ordering::Relaxed);
 
     // Reset the composition session whenever the foreground window changes.
     let _winevent = SetWinEventHook(
@@ -286,6 +273,9 @@ unsafe fn run() {
     // window, before the tray icon is drawn so it shows the right state.
     on_foreground(GetForegroundWindow());
 
+    // Only now, so the first key already obeys the settings and per-app rules.
+    let hook_thread = hook::start();
+
     // Tray icon. At sign-in the notification area may not exist yet; keep
     // retrying until it does (TaskbarCreated also covers this when it fires).
     if !tray_add(hwnd) {
@@ -315,52 +305,7 @@ unsafe fn run() {
         let _ = TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
-}
-
-/// (Re)install the low-level keyboard and mouse hooks, replacing any previous
-/// ones. A failure is left for the watchdog to retry rather than aborting.
-unsafe fn install_hooks() {
-    let (old_kbd, old_mouse) = HOOKS.with(|h| h.get());
-    if !old_kbd.is_invalid() {
-        let _ = UnhookWindowsHookEx(old_kbd);
-    }
-    if !old_mouse.is_invalid() {
-        let _ = UnhookWindowsHookEx(old_mouse);
-    }
-    let hinst = GetModuleHandleW(None).map(|m| HINSTANCE(m.0)).unwrap_or_default();
-    let kbd = SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook::keyboard_proc), hinst, 0)
-        .unwrap_or_default();
-    let mouse = SetWindowsHookExW(WH_MOUSE_LL, Some(hook::mouse_proc), hinst, 0)
-        .unwrap_or_default();
-    HOOKS.with(|h| h.set((kbd, mouse)));
-}
-
-/// Watchdog tick. Windows removes a low-level hook without notice when a
-/// callback overruns LowLevelHooksTimeout (common while the machine is busy
-/// right after sign-in), leaving NovaKey running but typing plain letters.
-/// There is no API to ask whether a hook is alive, so compare the system's
-/// last-input time with the last event our hooks saw: input they missed means
-/// they are gone, so install them again.
-unsafe fn check_hooks() {
-    let (kbd, mouse) = HOOKS.with(|h| h.get());
-    let mut info = LASTINPUTINFO {
-        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
-        dwTime: 0,
-    };
-    if !GetLastInputInfo(&mut info).as_bool() {
-        return;
-    }
-    // Wrapping tick arithmetic; a "negative" gap means the hook saw newer input.
-    let missed = info.dwTime.wrapping_sub(hook::last_hook_time());
-    let stale = missed > HOOK_STALE_MS && missed < u32::MAX / 2;
-    // Let fresh input settle first: the hook may simply not have run yet.
-    let settled = GetTickCount().wrapping_sub(info.dwTime) >= HOOK_STALE_MS;
-    if kbd.is_invalid() || mouse.is_invalid() || (stale && settled) {
-        install_hooks();
-        // Count the missed input as seen so an app our hooks cannot observe
-        // (an elevated window) does not trigger a reinstall on every tick.
-        hook::mark_hook_alive(info.dwTime);
-    }
+    hook_thread.stop();
 }
 
 /// Re-sync the HKCU Run entry with the setting at launch. If Windows disabled
@@ -423,7 +368,7 @@ unsafe fn apply_app_rules() {
     // The tooltip names the paused app, so a switch between two paused apps
     // also needs a refresh; between two allowed apps nothing changes.
     if allowed != was_allowed || !allowed {
-        let hwnd = MAIN_HWND.with(|h| h.get());
+        let hwnd = MAIN_HWND.load(Ordering::Relaxed);
         if hwnd != 0 {
             tray_update(HWND(hwnd as *mut _));
         }
@@ -494,7 +439,6 @@ unsafe extern "system" fn wnd_proc(
                         let _ = KillTimer(hwnd, TIMER_TRAY_RETRY);
                     }
                 }
-                TIMER_HOOK_WATCHDOG => check_hooks(),
                 _ => {}
             }
             LRESULT(0)

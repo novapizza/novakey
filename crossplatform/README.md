@@ -105,8 +105,10 @@ Type `uw` for a standalone `ư`.
 
 ## How it works
 
-- A hidden message-only window installs `WH_KEYBOARD_LL` + `WH_MOUSE_LL` and a
-  `EVENT_SYSTEM_FOREGROUND` WinEvent hook on one thread with a `GetMessage` pump.
+- The hook thread (`hook.rs`) owns the engine and installs `WH_KEYBOARD_LL` +
+  `WH_MOUSE_LL`. The window thread (`main.rs`) has a hidden window for the tray,
+  the toggle hotkey and an `EVENT_SYSTEM_FOREGROUND` WinEvent hook. It changes
+  the engine only through a command queue, which the hook empties before each key.
 - Each keydown is classified by `vk.rs` into a neutral `KeyClass`, then fed to
   `TelexEngine::process_key`. The result maps to:
   - `PassThrough` / `WordBreak` → `CallNextHookEx` (let the key through).
