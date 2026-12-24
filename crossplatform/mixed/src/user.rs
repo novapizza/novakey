@@ -14,7 +14,7 @@
 use crate::engine::Kind;
 use std::collections::HashMap;
 use std::fs;
-use std::io::{self, Write};
+use std::io;
 use std::path::Path;
 
 #[derive(Clone, Debug)]
@@ -185,36 +185,43 @@ impl UserDict {
     }
 
     pub fn save(&self, path: &Path) -> io::Result<()> {
+        UserDict::write_text(path, &self.to_text())
+    }
+
+    /// The contents of the learning file. Separate from writing it, so a
+    /// caller that must not wait for the disk can write it on another thread.
+    pub fn to_text(&self) -> String {
+        let mut o = format!("#jpk-user\t1\t{}\n", self.tick);
+        for it in self.items.iter().filter(|i| !i.removed) {
+            let (key, surface) = (clean(&it.key), clean(&it.surface));
+            o += &format!(
+                "U\t{key}\t{surface}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                kind_str(it.kind),
+                it.lid,
+                it.rid,
+                it.base,
+                it.bonus,
+                it.count,
+                it.last,
+                it.ctx_only as u8
+            );
+            for (c, n) in &it.ctx {
+                o += &format!("C\t{key}\t{surface}\t{}\t{n}\n", clean(c));
+            }
+        }
+        o
+    }
+
+    /// Write `to_text` output, through a temporary file so a failed write
+    /// never damages the old one.
+    pub fn write_text(path: &Path, text: &str) -> io::Result<()> {
         if let Some(dir) = path.parent() {
             if !dir.as_os_str().is_empty() {
                 fs::create_dir_all(dir)?;
             }
         }
         let tmp = path.with_extension("tmp");
-        {
-            let mut w = io::BufWriter::new(fs::File::create(&tmp)?);
-            writeln!(w, "#jpk-user\t1\t{}", self.tick)?;
-            for it in self.items.iter().filter(|i| !i.removed) {
-                writeln!(
-                    w,
-                    "U\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-                    clean(&it.key),
-                    clean(&it.surface),
-                    kind_str(it.kind),
-                    it.lid,
-                    it.rid,
-                    it.base,
-                    it.bonus,
-                    it.count,
-                    it.last,
-                    it.ctx_only as u8
-                )?;
-                for (c, n) in &it.ctx {
-                    writeln!(w, "C\t{}\t{}\t{}\t{}", clean(&it.key), clean(&it.surface), clean(c), n)?;
-                }
-            }
-            w.flush()?;
-        }
+        fs::write(&tmp, text)?;
         fs::rename(&tmp, path)
     }
 

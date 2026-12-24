@@ -1,0 +1,149 @@
+﻿# End-to-end check of novakey.exe: type into our own test windows through the
+# real hook and compare what arrives. Takes about a minute; don't touch the
+# keyboard or mouse meanwhile. It types nothing unless a test window is in front.
+#
+# Quit NovaKey first. The exe under test runs with a settings folder of its own,
+# so your settings, learned words and startup entry are not touched.
+param([string]$Exe = (Join-Path $PSScriptRoot "..\..\target\release\novakey.exe"))
+$ErrorActionPreference = "Stop"
+if (Get-Process novakey, jpkeyboard -ErrorAction SilentlyContinue) {
+    "Quit NovaKey and JPKeyboard first (tray icon > Quit)."; exit 1
+}
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public static class W {
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string n);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+}
+"@
+$EnVi, $EnJa, $ViJa = 0, 1, 2
+$script:failed = 0
+function Pump($ms) {
+    $end = (Get-Date).AddMilliseconds($ms)
+    while ((Get-Date) -lt $end) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 10 }
+}
+function Check($name, $got, $ok) {
+    if (-not $ok) { $script:failed++ }
+    "{0} {1,-14} [{2}]" -f $(if ($ok) { "ok  " } else { "FAIL" }), $name, ($got -replace "`r`n", "<NL>")
+}
+function New-Window($title, $boxes) {
+    $f = New-Object Windows.Forms.Form
+    $f.Text = $title; $f.TopMost = $true; $f.Width = 700; $f.Height = 200; $f.StartPosition = "CenterScreen"
+    foreach ($b in $boxes) { $f.Controls.Add($b) }
+    $f.Show(); Set-Front $f $boxes[0]
+    $f
+}
+function Set-Front($form, $box) {
+    [void][W]::SetForegroundWindow($form.Handle); $form.Activate(); [void]$box.Focus(); Pump 400
+}
+function Send($form, $keys) {
+    foreach ($k in $keys) {
+        if ([W]::GetForegroundWindow() -ne $form.Handle) { throw "the test window is not in front" }
+        [Windows.Forms.SendKeys]::SendWait($k); Pump 60
+    }
+    Pump 300
+}
+function Run($name, $keys, $want) {
+    $text.Clear(); Pump 100
+    Send $form $keys
+    Check $name $text.Text $(if ($want -is [scriptblock]) { & $want $text.Text } else { $text.Text -ceq $want })
+}
+function Set-Pair($pair) {
+    [void][W]::PostMessage($main, 0x0111, [IntPtr](20 + $pair), [IntPtr]::Zero)
+    $end = (Get-Date).AddSeconds(15)
+    while ((Get-Content $settings -Raw -ErrorAction SilentlyContinue) -notmatch "`"pair`": $pair\b") {
+        if ((Get-Date) -gt $end) { throw "pair $pair did not load" }
+        Pump 20
+    }
+    Pump 100
+}
+function Get-Memory { $app.Refresh(); [math]::Round($app.PrivateMemorySize64 / 1MB, 1) }
+
+$temp = Join-Path $env:TEMP "novakey-e2e-$PID"
+$settings = Join-Path $temp "NovaKey\settings.json"
+$app = $null; $form = $null
+try {
+    [void](& (Join-Path $PSScriptRoot "install_packs.ps1") -AppData $temp)
+    # A recent update check, or the exe under test would update itself.
+    $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    Set-Content $settings "{ `"enabled`": true, `"lastUpdateCheck`": $now, `"pair`": 0 }"
+    $real = $env:APPDATA
+    try { $env:APPDATA = $temp; $app = Start-Process $Exe -PassThru } finally { $env:APPDATA = $real }
+    Pump 1500
+    $main = [W]::FindWindow("NovaKeyMessageWindow", "NovaKey")
+    if ($main -eq [IntPtr]::Zero) { throw "novakey.exe did not start" }
+
+    $text = New-Object Windows.Forms.TextBox
+    $text.Multiline = $true; $text.AcceptsReturn = $true; $text.Dock = "Fill"
+    $text.Font = New-Object Drawing.Font("Yu Gothic UI", 14)
+    $form = New-Window "NovaKey e2e" @($text)
+
+    "--- English + Vietnamese"
+    $before = Get-Memory
+    Run "telex" @("Vieejt Nam thuowng") "Việt Nam thương"
+    Run "off and on" @("^ ", "aa", "^ ", "aa") "aaâ"
+
+    "--- English + Japanese"
+    Set-Pair $EnJa
+    Run "mixed" @("ashitanomeetingha10jikaradesu.", "{ENTER}") "明日のmeetingは10時からです。`r`n"
+    Run "english" @("Can you review my PR? Thanks!", "{ENTER}") "Can you review my PR? Thanks!`r`n"
+    Run "mixed2" @("konoissuehaashitamadenifixshimasu. Thanks!", "{ENTER}") "このissueは明日までにfixします。Thanks!`r`n"
+    Run "backspace" @("kyouhaa", "{BACKSPACE}", "{ENTER}") "今日は`r`n"
+    Run "escape" @("abc", "{ESC}", "ok", "{ENTER}") "ok`r`n"
+    Run "idle keys" @("{ENTER}", "x", "{ENTER}") "`r`nx`r`n"
+    Run "turn off" @("ashita", "^ ", "abc", "^ ") "明日abc"
+    Run "shortcut" @("ashita", "^a", "{DELETE}", "ok", "{ENTER}") "ok`r`n"
+    Run "alt key" @("ashita", "%{F15}", "ok", "{ENTER}") "明日ok`r`n"
+    Run "pick" @("kinou", "{TAB}", "{ENTER}", "{ENTER}") { param($t) $t -cmatch "^\S+`r`n$" -and $t -cne "機能`r`n" }
+    Run "other language" @("meetingtolunch", "+ ", "{ENTER}") { param($t) $t -cmatch "^\S.*`r`n$" -and $t -cne "meetingとlunch`r`n" }
+    $text.Clear(); Send $form @("ashita"); Set-Pair $EnVi
+    Check "switch pair" $text.Text ($text.Text -ceq "明日")
+    Set-Pair $EnJa
+
+    # Focus moves away mid-sentence: the text must not follow.
+    $text.Clear(); Send $form @("abc")
+    $other = New-Window "NovaKey e2e 2" @((New-Object Windows.Forms.TextBox))
+    $other.Close(); Set-Front $form $text
+    Run "focus moves" @("ok", "{ENTER}") "ok`r`n"
+
+    # A password box gets the keys as typed. Then the focus moves into one
+    # mid-sentence, with no click: the sentence is dropped.
+    $user = New-Object Windows.Forms.TextBox; $user.Dock = "Top"
+    $pass = New-Object Windows.Forms.TextBox; $pass.UseSystemPasswordChar = $true; $pass.Dock = "Bottom"
+    $login = New-Window "NovaKey e2e login" @($pass, $user)
+    Send $login @("kinouPassw0rd!")
+    Check "password" $pass.Text ($pass.Text -ceq "kinouPassw0rd!")
+    $pass.Clear(); [void]$user.Focus(); Pump 400
+    Send $login @("linh"); [void]$pass.Focus(); Pump 400
+    Send $login @("s3cret!", "{ENTER}")
+    Check "login" "$($user.Text)|$($pass.Text)" ($user.Text -ceq "" -and $pass.Text -ceq "s3cret!")
+    $login.Close(); Set-Front $form $text
+
+    "--- Vietnamese + Japanese"
+    Set-Pair $ViJa
+    Run "both" @("tieengs Vieejt", "{ENTER}") "tiếng Việt`r`n"
+
+    "--- 20 switches"
+    Set-Pair $EnVi; Pump 500
+    $first = Get-Memory
+    foreach ($i in 1..10) { Set-Pair $(if ($i % 2) { $EnJa } else { $ViJa }); Set-Pair $EnVi }
+    Pump 500
+    $last = Get-Memory
+    Check "memory" "EN+VN: $before MB at start, $first MB before the switches, $last MB after" ($last -lt $first + 5)
+    Run "still works" @("Vieejt ") "Việt "
+} catch {
+    $script:failed++
+    "STOPPED: $_"
+} finally {
+    if ($form) { $form.Close() }
+    if ($app -and -not $app.HasExited) {
+        [void][W]::PostMessage([W]::FindWindow("NovaKeyMessageWindow", "NovaKey"), 0x0111, [IntPtr]5, [IntPtr]::Zero)
+        if (-not $app.WaitForExit(5000)) { $app.Kill(); $script:failed++; "FAIL: novakey.exe did not quit" }
+    }
+    if (Test-Path $temp) { Remove-Item -Recurse -Force $temp }
+}
+if ($script:failed) { "$($script:failed) FAILED"; exit 1 }
+"ALL PASSED"

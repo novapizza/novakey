@@ -117,10 +117,27 @@ Type `uw` for a standalone `ư`.
   - `Restore` → suppress the key, emit the restore text, then re-inject the
     original word-break key at the end of the batch (injected input queues
     *behind* the original on Windows, so we append it to preserve order).
+- The Japanese pairs (`ActivePair::Compose`) don't touch the app while you type:
+  keys go to `jpk-compose` and the mixed-language engine, and the text shows in a
+  floating box (`overlay.rs`) placed at the text cursor (`caret.rs`). Enter, a
+  shortcut, a click, turning NovaKey off or switching pair sends the text to the
+  app first. Losing the focus drops it. Password fields get plain keys (`focus.rs`).
 - Self-injected events are tagged `dwExtraInfo = NOVAKEY_MAGIC` and skipped by
   the hook (equivalent of the macOS CGEventSource stateID). We do **not** skip
   all `LLKHF_INJECTED`.
 - The session resets on mouse click and foreground change.
+
+## Language pairs
+
+Choose a pair in the tray menu or Settings: English + Vietnamese (the default),
+English + Japanese, or Vietnamese + Japanese. The Japanese pairs load in the
+background, use about 125 MB, and need language data that is not in git yet.
+Install the copy built in `mixed/data` with `windows/tests/install_packs.ps1`; it
+goes to `%APPDATA%\NovaKey\packs`. Words you pick are remembered in
+`%APPDATA%\NovaKey\user.tsv` and `user-vi.tsv`, on this PC only.
+
+`windows/tests/e2e.ps1` types into its own test windows through the real hook.
+Quit NovaKey before running it.
 
 ## Browser URL-bar autocomplete
 

@@ -139,6 +139,8 @@ version = "0.1.0"
 name = "novakey-win"
 version = "0.3.8"
 dependencies = [
+ "jpk-compose",
+ "jpkeyboard",
  "novakey-core",
  "windows",
  "windows-sys",

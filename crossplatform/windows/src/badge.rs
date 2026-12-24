@@ -1,7 +1,7 @@
 //! badge.rs
-//! Renders the tray "V" / "E" badge at runtime, ported from the macOS
+//! Renders the tray badge ("V", "あ", "VJ" or "E") at runtime, ported from the macOS
 //! `StatusBarController.makeIcon(letter:colored:)`:
-//!   - Vietnamese: red→orange→yellow gradient circle with a heavy white "V".
+//!   - On: red→orange→yellow gradient circle with the pair's letters in white.
 //!   - English: a bare heavy "E" that adapts to the taskbar theme (white on a
 //!     dark taskbar, black on a light one) — the Windows equivalent of the
 //!     macOS template icon.
@@ -20,6 +20,7 @@ use windows::Win32::Graphics::Gdi::{
     DrawTextW, GdiFlush, SelectObject, SetBkMode, SetTextColor, BITMAPINFO, BITMAPINFOHEADER,
     BI_RGB, DIB_RGB_COLORS, DT_CENTER, DT_SINGLELINE, DT_VCENTER, HBITMAP, HDC, TRANSPARENT,
 };
+use crate::pairs::PairId;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateIconIndirect, GetSystemMetrics, HICON, ICONINFO, SM_CXSMICON,
 };
@@ -34,17 +35,17 @@ const OFF_L: [f32; 3] = [88.0, 95.0, 110.0];
 const OFF_M: [f32; 3] = [110.0, 118.0, 134.0];
 const OFF_R: [f32; 3] = [134.0, 142.0, 158.0];
 
-/// Build the tray icon for the current language mode. Returns `None` if any
+/// Build the tray icon for the active pair, `None` while it is off. Returns `None` if any
 /// GDI step fails; the caller falls back to the embedded .ico resources.
 /// The returned icon is owned by the caller (destroy with `DestroyIcon`).
-pub fn create(vietnamese: bool) -> Option<HICON> {
+pub fn create(pair: Option<PairId>) -> Option<HICON> {
     let size = unsafe { GetSystemMetrics(SM_CXSMICON) }.max(16);
-    create_sized(vietnamese, size)
+    create_sized(pair, size)
 }
 
 /// `create`, with an explicit badge edge length in pixels.
-pub fn create_sized(vietnamese: bool, size: i32) -> Option<HICON> {
-    let pixels = render_bgra(vietnamese, size)?;
+pub fn create_sized(pair: Option<PairId>, size: i32) -> Option<HICON> {
+    let pixels = render_bgra(pair, size)?;
     unsafe {
         let mut bits: *mut c_void = std::ptr::null_mut();
         let bmi = dib_info(size);
@@ -82,11 +83,13 @@ pub fn create_sized(vietnamese: bool, size: i32) -> Option<HICON> {
 /// only the fill and letter change. macOS can get away with a bare template
 /// letter for English, but Windows tray icons are full-colour and a lone thin
 /// glyph reads as a rendering glitch next to the gradient badge.
-pub fn render_bgra(vietnamese: bool, size: i32) -> Option<Vec<u8>> {
-    let letter = if vietnamese { "V" } else { "E" };
+pub fn render_bgra(pair: Option<PairId>, size: i32) -> Option<Vec<u8>> {
+    let letter = pair.map_or("E", PairId::badge);
     // Letter ≈ 3/4 of the badge height (cap height then lands near 1/2),
     // scaled from the macOS icon's 12pt glyph in an 18pt badge.
-    let coverage = unsafe { letter_coverage(letter, size, -(size * 3 / 4).max(8)) }?;
+    // Two letters only fit the circle smaller.
+    let height = if letter == "VJ" { size * 9 / 16 } else { size * 3 / 4 };
+    let coverage = unsafe { letter_coverage(letter, size, -height.max(8)) }?;
     // DT_CENTER centres the advance width and line box, not the glyph's ink, so
     // "V" and "E" each land a pixel or two off. At 16px that is visible.
     let coverage = center_ink(&coverage, size);
@@ -99,7 +102,7 @@ pub fn render_bgra(vietnamese: bool, size: i32) -> Option<Vec<u8>> {
             let i = ((y * size + x) * 4) as usize;
             let t = coverage[(y * size + x) as usize] as f32 / 255.0;
             let c = circle_coverage(x, y, size);
-            let [fr, fg, fb] = gradient(x as f32 / (size - 1).max(1) as f32, vietnamese);
+            let [fr, fg, fb] = gradient(x as f32 / (size - 1).max(1) as f32, pair.is_some());
             // White letter over the fill, the whole thing masked by the circle.
             let a = c;
             let r = (255.0 * t + fr * (1.0 - t)) * c;
@@ -134,7 +137,7 @@ unsafe fn letter_coverage(letter: &str, size: i32, font_h: i32) -> Option<Vec<u8
 
     // charset=DEFAULT(1), quality=ANTIALIASED(4) → grayscale coverage,
     // not ClearType subpixel tinting. Weight 900 matches the macOS `.heavy`.
-    let face = wide("Segoe UI");
+    let face = wide(if letter.is_ascii() { "Segoe UI" } else { "Yu Gothic UI" });
     let font = CreateFontW(font_h, 0, 0, 0, 900, 0, 0, 0, 1, 0, 0, 4, 0, PCWSTR(face.as_ptr()));
     let old_font = SelectObject(dc, font);
     SetTextColor(dc, COLORREF(0x00FF_FFFF));
@@ -225,8 +228,8 @@ fn circle_coverage(x: i32, y: i32, size: i32) -> f32 {
 /// Three-stop horizontal gradient, t in 0..=1. The English badge uses a slate
 /// ramp of the same shape so "off" reads as muted rather than as a different
 /// icon, and stays visible on both light and dark taskbars.
-fn gradient(t: f32, vietnamese: bool) -> [f32; 3] {
-    let stops = if vietnamese {
+fn gradient(t: f32, on: bool) -> [f32; 3] {
+    let stops = if on {
         [GRAD_L, GRAD_M, GRAD_R]
     } else {
         [OFF_L, OFF_M, OFF_R]
@@ -252,14 +255,17 @@ fn wide(s: &str) -> Vec<u16> {
 mod tests {
     use super::*;
 
+    const STATES: [Option<PairId>; 4] =
+        [Some(PairId::EnVi), Some(PairId::EnJa), Some(PairId::ViJa), None];
+
     /// Print the alpha channel as ASCII art for eyeballing the glyph fit.
     #[test]
     #[ignore = "visual aid; run with --ignored --nocapture"]
     fn dump_badges() {
         for size in [16, 20, 24] {
-            for vn in [true, false] {
-                let px = render_bgra(vn, size).expect("render");
-                println!("--- {} @ {size}px ---", if vn { "V" } else { "E" });
+            for pair in STATES {
+                let px = render_bgra(pair, size).expect("render");
+                println!("--- {} @ {size}px ---", pair.map_or("E", PairId::badge));
                 for y in 0..size {
                     let row: String = (0..size)
                         .map(|x| {
@@ -290,13 +296,13 @@ mod tests {
     #[test]
     fn badge_is_drawn() {
         for size in [16, 20, 24, 32, 48] {
-            for vn in [true, false] {
-                let px = render_bgra(vn, size).expect("render");
+            for pair in STATES {
+                let px = render_bgra(pair, size).expect("render");
                 let at = |x: i32, y: i32| {
                     let i = ((y * size + x) * 4) as usize;
                     (px[i], px[i + 1], px[i + 2], px[i + 3])
                 };
-                let case = format!("vn={vn}, size={size}");
+                let case = format!("pair={pair:?}, size={size}");
 
                 assert_eq!(at(0, 0).3, 0, "corner not transparent ({case})");
                 assert_eq!(at(size / 2, size / 2).3, 255, "centre not opaque ({case})");
@@ -319,9 +325,10 @@ mod tests {
                     let vals: Vec<i32> = ink.iter().map(f).collect();
                     vals.iter().max().unwrap() - vals.iter().min().unwrap() + 1
                 };
-                // "E" is a narrow glyph, so only the height is held to 1/2.
+                // "E" is narrow and "VJ" is small, so only one side is held to 1/2.
+                let (w, h) = (span(|p| p.0), span(|p| p.1));
                 assert!(
-                    span(|p| p.0) >= size / 4 && span(|p| p.1) >= size / 2,
+                    w.min(h) >= size / 4 && w.max(h) >= size / 2,
                     "letter too small: {}x{} in {size}px ({case})",
                     span(|p| p.0),
                     span(|p| p.1)
@@ -355,8 +362,8 @@ mod tests {
     fn states_differ_in_colour() {
         let size = 24;
         let (vn, en) = (
-            render_bgra(true, size).expect("render"),
-            render_bgra(false, size).expect("render"),
+            render_bgra(Some(PairId::EnVi), size).expect("render"),
+            render_bgra(None, size).expect("render"),
         );
         // Sample the fill well away from the letter: the left edge of the circle.
         let i = ((size / 2 * size) + 1) as usize * 4;

@@ -5,9 +5,12 @@
 //! injected input (the Windows equivalent of the macOS CGEventSource stateID).
 
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
-    VIRTUAL_KEY, VK_BACK,
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
+    KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_MIDDLEDOWN,
+    MOUSEEVENTF_RIGHTDOWN, MOUSEINPUT, VIRTUAL_KEY, VK_BACK, VK_PACKET,
 };
+
+use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_SWAPBUTTON};
 
 /// Marker stored in `dwExtraInfo` on every event we inject, so the low-level
 /// hook can ignore its own output. "NOVA" in ASCII.
@@ -91,6 +94,50 @@ pub fn build_autocomplete_prefix() -> Vec<INPUT> {
     vec![unicode_event(NNBSP, false), unicode_event(NNBSP, true)]
 }
 
+/// Re-send a swallowed key press after committed text. Down only: the
+/// physical key-up follows by itself.
+pub fn key_down(vk: u16, scan: u16, extended: bool) -> INPUT {
+    if vk == VK_PACKET.0 {
+        // Text another program injected: the scan code is the character.
+        return unicode_event(scan, false);
+    }
+    let mut input = vk_event(vk, false);
+    input.Anonymous.ki.wScan = scan;
+    if extended {
+        input.Anonymous.ki.dwFlags = KEYEVENTF_EXTENDEDKEY;
+    }
+    input
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Button {
+    Left,
+    Right,
+    Middle,
+}
+
+/// Re-send a swallowed mouse button press where the pointer is now.
+pub fn mouse_down(button: Button) -> INPUT {
+    // Windows swaps injected buttons too, and the hook saw the swapped one.
+    let swapped = unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0;
+    let button = match button {
+        Button::Left if swapped => Button::Right,
+        Button::Right if swapped => Button::Left,
+        other => other,
+    };
+    let flags = match button {
+        Button::Left => MOUSEEVENTF_LEFTDOWN,
+        Button::Right => MOUSEEVENTF_RIGHTDOWN,
+        Button::Middle => MOUSEEVENTF_MIDDLEDOWN,
+    };
+    INPUT {
+        r#type: INPUT_MOUSE,
+        Anonymous: INPUT_0 {
+            mi: MOUSEINPUT { dwFlags: flags, dwExtraInfo: NOVAKEY_MAGIC, ..Default::default() },
+        },
+    }
+}
+
 /// Dispatch a batch in a single `SendInput` call. No-op on empty input.
 pub fn send(inputs: &[INPUT]) {
     if inputs.is_empty() {
@@ -150,6 +197,19 @@ mod tests {
                 assert_eq!(i.Anonymous.ki.dwExtraInfo, NOVAKEY_MAGIC);
             }
         }
+    }
+
+    #[test]
+    fn resent_keys_and_clicks_are_tagged() {
+        let key = key_down(0x24, 0x47, true); // Home
+        let click = mouse_down(Button::Right);
+        unsafe {
+            assert_eq!(key.Anonymous.ki.dwExtraInfo, NOVAKEY_MAGIC);
+            assert_eq!(key.Anonymous.ki.dwFlags, KEYEVENTF_EXTENDEDKEY);
+            assert_eq!(key.Anonymous.ki.wScan, 0x47);
+            assert_eq!(click.Anonymous.mi.dwExtraInfo, NOVAKEY_MAGIC);
+        }
+        assert_eq!(shape(&[key_down(0xE7, 0x3042, false)]), [(0, 0x3042, true, false)]);
     }
 
     #[test]

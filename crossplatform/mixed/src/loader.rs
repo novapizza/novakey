@@ -27,10 +27,16 @@ pub fn load_engine(data_dir: &Path) -> io::Result<Engine> {
 /// Like `load_engine`, for a language pair: `WordLang::Vietnamese` also
 /// loads `vi/` and makes Vietnamese the word language next to Japanese.
 pub fn load_engine_pair(data_dir: &Path, word_lang: WordLang) -> io::Result<Engine> {
+    load_engine_from(data_dir, (word_lang == WordLang::Vietnamese).then_some(data_dir))
+}
+
+/// Like `load_engine_pair`, with the Vietnamese data (`vi/`) in a folder of its
+/// own. `Some` makes Vietnamese the word language, `None` English.
+pub fn load_engine_from(data_dir: &Path, vi_data_dir: Option<&Path>) -> io::Result<Engine> {
     let dict = Dict::load(&data_dir.join(DICT_FILE))?;
     let mut engine = Engine::new(dict);
-    if word_lang == WordLang::Vietnamese {
-        engine.vi = Vietnamese::load(&data_dir.join(VI_DIR))?;
+    if let Some(vi) = vi_data_dir {
+        engine.vi = Vietnamese::load(&vi.join(VI_DIR))?;
         engine.word_lang = WordLang::Vietnamese;
     }
     if let Ok(elm) = Lm::load(&data_dir.join(ENLM_FILE)) {

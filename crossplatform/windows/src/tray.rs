@@ -12,11 +12,12 @@ use windows::Win32::UI::Shell::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, DestroyIcon, DestroyMenu, GetCursorPos, LoadIconW,
-    SetForegroundWindow, TrackPopupMenu, HICON, HMENU, IDI_APPLICATION, MF_CHECKED, MF_SEPARATOR,
-    MF_STRING, MF_UNCHECKED, TPM_BOTTOMALIGN, TPM_RIGHTBUTTON,
+    SetForegroundWindow, TrackPopupMenu, HICON, HMENU, IDI_APPLICATION, MF_CHECKED, MF_POPUP,
+    MF_SEPARATOR, MF_STRING, MF_UNCHECKED, TPM_BOTTOMALIGN, TPM_RIGHTBUTTON,
 };
 
 use crate::badge;
+use crate::pairs::PairId;
 
 /// Resource id of the embedded application icon (see build.rs).
 pub const APP_ICON_ID: u16 = 1;
@@ -38,12 +39,14 @@ pub const CMD_PLAYSOUND: usize = 7;
 pub const CMD_QUICKVN: usize = 8;
 pub const CMD_DEFERRED: usize = 9;
 pub const CMD_UPDATE: usize = 10;
-/// Turn Vietnamese on/off in the app that was in front before the menu opened.
+/// Turn NovaKey on/off in the app that was in front before the menu opened.
 pub const CMD_APP_TOGGLE: usize = 11;
 /// The Settings window edited the per-app rules; re-evaluate the current app.
 pub const CMD_APPS_CHANGED: usize = 12;
 /// Turn abbreviation expansion on/off (from the Settings window).
 pub const CMD_ABBREVIATIONS: usize = 13;
+/// Switch to the pair `PairId::from_u32(id - CMD_PAIR_FIRST)`.
+pub const CMD_PAIR_FIRST: usize = 20;
 
 const TRAY_UID: u32 = 1;
 
@@ -77,15 +80,15 @@ thread_local! {
     static LIVE_BADGE: Cell<isize> = const { Cell::new(0) };
 }
 
-/// Pick the tray icon for the current state: a freshly drawn "V" badge when
-/// Vietnamese input is enabled, an "E" badge otherwise. The bool is true when
+/// Pick the tray icon for the current state: a freshly drawn badge for the
+/// active pair (`None`: an "E", typing plain English). The bool is true when
 /// we own the handle (drawn at runtime); false means it's a shared resource
 /// icon fallback, which must never be destroyed.
-fn tray_icon(enabled: bool) -> (HICON, bool) {
-    match badge::create(enabled) {
+fn tray_icon(pair: Option<PairId>) -> (HICON, bool) {
+    match badge::create(pair) {
         Some(icon) => (icon, true),
         None => (
-            load_icon(if enabled { APP_ICON_V_ID } else { APP_ICON_ID }),
+            load_icon(if pair.is_some() { APP_ICON_V_ID } else { APP_ICON_ID }),
             false,
         ),
     }
@@ -103,7 +106,7 @@ fn retire_previous_badge(current: isize) {
     });
 }
 
-fn base_data(hwnd: HWND, enabled: bool) -> (NOTIFYICONDATAW, isize) {
+fn base_data(hwnd: HWND, pair: Option<PairId>) -> (NOTIFYICONDATAW, isize) {
     let mut data = NOTIFYICONDATAW {
         cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
         hWnd: hwnd,
@@ -112,7 +115,7 @@ fn base_data(hwnd: HWND, enabled: bool) -> (NOTIFYICONDATAW, isize) {
     };
     data.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     data.uCallbackMessage = WM_TRAY;
-    let (icon, owned) = tray_icon(enabled);
+    let (icon, owned) = tray_icon(pair);
     data.hIcon = icon;
     (data, if owned { icon.0 as isize } else { 0 })
 }
@@ -126,18 +129,20 @@ fn set_tip(data: &mut NOTIFYICONDATAW, tip: &str) {
 /// What the tray shows: the effective language and, when the per-app rules
 /// pause NovaKey in the current app, which app that is.
 pub struct TrayState<'a> {
-    /// Vietnamese composition is actually active right now.
-    pub vietnamese: bool,
+    /// The active pair.
+    pub pair: PairId,
+    /// Whether it is actually working right now.
+    pub on: bool,
     /// The toggle hotkey description, for the tooltip.
     pub hotkey: &'a str,
-    /// Set when Vietnamese is on but paused in this app by the per-app rules.
+    /// Set when the pair is on but paused in this app by the per-app rules.
     pub paused_in: Option<&'a str>,
 }
 
 /// Add the tray icon. Returns false if the shell refused it — typically at
 /// sign-in, when NovaKey starts before the taskbar's notification area exists.
 pub fn add(hwnd: HWND, state: &TrayState) -> bool {
-    let (mut data, owned) = base_data(hwnd, state.vietnamese);
+    let (mut data, owned) = base_data(hwnd, state.on.then_some(state.pair));
     set_tip(&mut data, &tip_for(state));
     let ok = unsafe { Shell_NotifyIconW(NIM_ADD, &data).as_bool() };
     retire_previous_badge(owned);
@@ -146,7 +151,7 @@ pub fn add(hwnd: HWND, state: &TrayState) -> bool {
 
 /// Update the tooltip and icon to reflect the current on/off state and hotkey.
 pub fn update(hwnd: HWND, state: &TrayState) {
-    let (mut data, owned) = base_data(hwnd, state.vietnamese);
+    let (mut data, owned) = base_data(hwnd, state.on.then_some(state.pair));
     set_tip(&mut data, &tip_for(state));
     unsafe {
         let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
@@ -173,14 +178,15 @@ fn tip_for(state: &TrayState) -> String {
     if let Some(app) = state.paused_in {
         return format!("NovaKey — paused in {app} ({hotkey})");
     }
-    let on = if state.vietnamese { "ON" } else { "OFF" };
-    format!("NovaKey — Vietnamese {on} ({hotkey})")
+    let on = if state.on { "ON" } else { "OFF" };
+    format!("NovaKey — {} {on} ({hotkey})", state.pair.language())
 }
 
 /// Show the right-click context menu. Selecting an item posts WM_COMMAND to hwnd.
-/// `app` is the app the user was in and whether Vietnamese is allowed there.
+/// `app` is the app the user was in and whether NovaKey is allowed there.
 pub fn show_menu(
     hwnd: HWND,
+    pair: PairId,
     enabled: bool,
     app: Option<(&str, bool)>,
     autostart: bool,
@@ -195,10 +201,18 @@ pub fn show_menu(
 
         let check = |on: bool| if on { MF_CHECKED } else { MF_UNCHECKED };
 
-        let _ = AppendMenuW(menu, MF_STRING | check(enabled), CMD_TOGGLE, w("Vietnamese input"));
+        let _ = AppendMenuW(menu, MF_STRING | check(enabled), CMD_TOGGLE, w(&format!("{} input", pair.language())));
         if let Some((name, allowed)) = app {
-            let label = format!("Vietnamese in {name}");
+            let label = format!("{} in {name}", pair.language());
             let _ = AppendMenuW(menu, MF_STRING | check(allowed), CMD_APP_TOGGLE, w(&label));
+        }
+        if let Ok(pairs) = CreatePopupMenu() {
+            for p in PairId::ALL {
+                let id = CMD_PAIR_FIRST + p.to_u32() as usize;
+                let _ = AppendMenuW(pairs, MF_STRING | check(p == pair), id, w(p.name()));
+            }
+            // Destroyed together with `menu`.
+            let _ = AppendMenuW(menu, MF_POPUP, pairs.0 as usize, w("Languages"));
         }
         let _ = AppendMenuW(menu, MF_STRING, CMD_SETTINGS, w("Settings…"));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());

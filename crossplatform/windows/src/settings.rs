@@ -9,11 +9,12 @@ use std::path::PathBuf;
 use novakey_core::Abbreviations;
 
 use crate::hotkey;
+use crate::pairs::PairId;
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_VALUE: &str = "NovaKey";
 
-/// Which apps NovaKey composes Vietnamese in.
+/// Which apps NovaKey is active in.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum AppMode {
     /// Every app (the default).
@@ -95,8 +96,11 @@ const APP_SEP: char = '|';
 
 #[derive(Clone, Debug)]
 pub struct Settings {
-    /// Whether Vietnamese mode is currently on.
+    /// Whether the active pair is on (off is plain English).
     pub enabled: bool,
+    /// The active language pair: the last one that loaded, so one that can't
+    /// load is not tried at every start.
+    pub pair: PairId,
     /// Send each replacement char as a separate event (slower, more compatible).
     pub step_by_step: bool,
     /// Launch on Windows sign-in (mirrored into the HKCU Run key).
@@ -116,7 +120,7 @@ pub struct Settings {
     pub hotkey_vk: u32,
     /// Unix timestamp (seconds) of the last background update check.
     pub last_update_check: u64,
-    /// Which apps Vietnamese composition is active in.
+    /// Which apps the active pair works in.
     pub app_mode: AppMode,
     /// Exe names (normalized, see `normalize_exe`) for `AppMode::Only`.
     pub apps_only: Vec<String>,
@@ -135,6 +139,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             enabled: true,
+            pair: PairId::EnVi,
             step_by_step: false,
             start_with_windows: false,
             fix_browser_autocomplete: true,
@@ -168,6 +173,7 @@ impl Settings {
         if let Some(path) = settings_path() {
             if let Ok(text) = fs::read_to_string(&path) {
                 s.enabled = read_bool(&text, "enabled").unwrap_or(s.enabled);
+                s.pair = read_u32(&text, "pair").and_then(PairId::from_u32).unwrap_or(s.pair);
                 s.step_by_step = read_bool(&text, "stepByStep").unwrap_or(s.step_by_step);
                 s.start_with_windows =
                     read_bool(&text, "startWithWindows").unwrap_or(s.start_with_windows);
@@ -217,7 +223,7 @@ impl Settings {
                 let _ = fs::create_dir_all(dir);
             }
             let json = format!(
-                "{{\n  \"enabled\": {},\n  \"stepByStep\": {},\n  \"startWithWindows\": {},\n  \"fixBrowserAutocomplete\": {},\n  \"playSound\": {},\n  \"quickVietnamese\": {},\n  \"deferredDiacritics\": {},\n  \"hotkeyMods\": {},\n  \"hotkeyVk\": {},\n  \"lastUpdateCheck\": {},\n  \"appMode\": {},\n  \"appsOnly\": \"{}\",\n  \"appsExcept\": \"{}\",\n  \"theme\": {},\n  \"abbreviations\": {}\n}}\n",
+                "{{\n  \"enabled\": {},\n  \"stepByStep\": {},\n  \"startWithWindows\": {},\n  \"fixBrowserAutocomplete\": {},\n  \"playSound\": {},\n  \"quickVietnamese\": {},\n  \"deferredDiacritics\": {},\n  \"hotkeyMods\": {},\n  \"hotkeyVk\": {},\n  \"lastUpdateCheck\": {},\n  \"appMode\": {},\n  \"appsOnly\": \"{}\",\n  \"appsExcept\": \"{}\",\n  \"theme\": {},\n  \"abbreviations\": {},\n  \"pair\": {}\n}}\n",
                 self.enabled,
                 self.step_by_step,
                 self.start_with_windows,
@@ -232,7 +238,8 @@ impl Settings {
                 join_app_list(&self.apps_only),
                 join_app_list(&self.apps_except),
                 self.theme.to_u32(),
-                self.abbreviations
+                self.abbreviations,
+                self.pair.to_u32()
             );
             let _ = fs::write(&path, json);
         }
@@ -294,7 +301,7 @@ impl Settings {
         }
     }
 
-    /// Whether Vietnamese composition should run in the app `exe` (a
+    /// Whether the active pair should work in the app `exe` (a
     /// normalized exe name; `None` when the foreground process could not be
     /// identified, e.g. an elevated window).
     pub fn allows_app(&self, exe: Option<&str>) -> bool {
@@ -337,7 +344,7 @@ impl Settings {
         }
     }
 
-    /// Turn Vietnamese composition on (`on`) or off in `exe`, editing whichever
+    /// Turn the active pair on (`on`) or off in `exe`, editing whichever
     /// list the current mode uses. From "All apps", turning one app off switches
     /// to "All except" with that app listed — the only way to honour the request.
     pub fn set_app_enabled(&mut self, exe: &str, on: bool) {
@@ -712,6 +719,14 @@ mod tests {
         let json = "{ \"theme\": 0, \"abbreviations\": true }";
         assert_eq!(read_bool(json, "abbreviations"), Some(true));
         assert!(!Settings::default().abbreviations);
+    }
+
+    #[test]
+    fn reads_the_pair() {
+        let read = |json| read_u32(json, "pair").and_then(PairId::from_u32);
+        assert_eq!(read("{ \"theme\": 0, \"pair\": 2 }"), Some(PairId::ViJa));
+        assert_eq!(read("{ \"theme\": 2 }"), None); // settings from before pairs
+        assert_eq!(Settings::default().pair, PairId::EnVi);
     }
 
     #[test]

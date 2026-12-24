@@ -3,16 +3,19 @@
 //! hooks and runs the message loop their callbacks are delivered to.
 //!
 //! The callbacks must never block (a >300 ms stall makes Windows silently drop
-//! the hook), so they do no I/O or logging and take no locks. Having their own
-//! thread keeps slow work on the window thread from stalling them too.
+//! the hook), so they do no I/O or logging, and the only lock they take guards
+//! handing a view to the floating box. Having their own thread keeps slow work
+//! on the window thread from stalling them too.
 //!
 //! Other threads never touch the engine. Simple on/off state is in atomics;
 //! everything else goes through `COMMANDS`, which the callbacks empty before
 //! they look at a key. So a change sent before a keystroke always applies to
 //! it, which messages posted to the thread would not guarantee: Windows
-//! delivers hook callbacks ahead of posted messages.
+//! delivers hook callbacks ahead of posted messages. `send` still wakes the
+//! thread, because a command can have work that must not wait for a key, such as
+//! closing the floating box.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{LazyLock, Mutex, PoisonError};
@@ -23,32 +26,40 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, GetKeyState, GetLastInputInfo, LASTINPUTINFO, VK_CAPITAL, VK_CONTROL,
-    VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT, VK_SPACE, VK_TAB,
+    GetAsyncKeyState, GetKeyState, GetLastInputInfo, INPUT, LASTINPUTINFO, VIRTUAL_KEY, VK_BACK,
+    VK_CAPITAL, VK_CONTROL, VK_DOWN, VK_ESCAPE, VK_LEFT, VK_LWIN, VK_MENU, VK_RETURN, VK_RIGHT,
+    VK_RWIN, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, GetMessageW, PeekMessageW, PostThreadMessageW, SetTimer, SetWindowsHookExW,
-    UnhookWindowsHookEx, HC_ACTION, HHOOK, KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, PM_NOREMOVE,
-    WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_QUIT, WM_SYSKEYDOWN, WM_SYSKEYUP,
+    CallNextHookEx, GetMessageW, KillTimer, PeekMessageW, PostThreadMessageW, SetTimer, SetWindowsHookExW,
+    UnhookWindowsHookEx, HC_ACTION, HHOOK, KBDLLHOOKSTRUCT, LLKHF_EXTENDED, MSG, MSLLHOOKSTRUCT, PM_NOREMOVE,
+    WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_NULL, WM_QUIT, WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_SYSKEYUP,
     WM_TIMER,
 };
 
+use jpk_compose::{Key, Outcome, View};
 use novakey_core::{Abbreviations, EngineResult, KeyClass, TelexEngine, WordTracker};
 
 use crate::hotkey::ComboWatcher;
-use crate::pairs::ActivePair;
-use crate::sender::{self, NOVAKEY_MAGIC};
-use crate::vk;
+use crate::pairs::{ActivePair, ComposePair, Learning};
+use crate::sender::{self, Button, NOVAKEY_MAGIC};
+use crate::{focus, keys, overlay, vk};
 
 /// How often the hook thread checks that its hooks are still installed.
 const HOOK_WATCHDOG_MS: u32 = 3_000;
 /// Input the hooks haven't seen for this long means Windows dropped them.
 const HOOK_STALE_MS: u32 = 1_500;
+/// Learned words are saved this long after a pick, so several share one write.
+const SAVE_DELAY_MS: u32 = 2_000;
 
 /// A change to the hook thread's state, sent from another thread.
 enum Command {
-    /// Forget the word being composed.
+    /// Forget the word or sentence being composed.
     Reset,
+    /// Put a sentence being composed into the app.
+    Commit,
+    /// Switch to this pair.
+    Pair(ActivePair),
     QuickVietnamese(bool),
     DeferredDiacritics(bool),
     /// Watch for this modifier-only toggle shortcut (0 disables it).
@@ -64,9 +75,100 @@ static COMMANDS: LazyLock<(Sender<Command>, Mutex<Option<Receiver<Command>>>)> =
         (tx, Mutex::new(Some(rx)))
     });
 
+/// The hook thread's id, 0 until it runs.
+static THREAD_ID: AtomicU32 = AtomicU32::new(0);
+
 fn send(command: Command) {
     // Fails only once the hook thread has exited, when nothing is left to change.
     let _ = COMMANDS.0.send(command);
+    let id = THREAD_ID.load(Ordering::Relaxed);
+    if id != 0 {
+        unsafe {
+            let _ = PostThreadMessageW(id, WM_NULL, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
+/// What the state wants done once it is no longer borrowed (see `with_state`).
+#[derive(Default)]
+struct Outbox {
+    input: Vec<INPUT>,
+    /// The new contents of the floating box; inner `None` closes it.
+    view: Option<Option<View>>,
+    /// Text went to the app while composing goes on, so its cursor moved.
+    moved: bool,
+    /// Something was learned: save it soon.
+    learned: bool,
+    /// The pair that was just replaced.
+    retired: Option<Box<ComposePair>>,
+}
+
+impl Outbox {
+    fn deliver(self) {
+        sender::send(&self.input);
+        if let Some(view) = self.view {
+            overlay::publish(view);
+        }
+        if self.moved {
+            overlay::cursor_moved();
+        }
+        if self.learned && SAVE_TIMER.get() == 0 {
+            SAVE_TIMER.set(unsafe { SetTimer(HWND::default(), 0, SAVE_DELAY_MS, None) });
+        }
+        if let Some(mut pair) = self.retired {
+            // Saving, and freeing 100 MB in small pieces, are too slow for here.
+            std::thread::spawn(move || {
+                if let Some(learning) = pair.take_unsaved() {
+                    learning.write();
+                }
+            });
+        }
+    }
+}
+
+/// A key press and the modifiers held with it, for the pairs that compose.
+#[derive(Clone, Copy, Default)]
+struct Press {
+    vk: u16,
+    scan: u16,
+    extended: bool,
+    shift: bool,
+    ctrl: bool,
+    alt: bool,
+    win: bool,
+    caps: bool,
+}
+
+impl Press {
+    /// What the key means to the composer, `None` for shortcuts and keys that
+    /// don't type (F5, Home, …).
+    fn key(&self) -> Option<Key> {
+        let vk = VIRTUAL_KEY(self.vk);
+        if self.ctrl && !self.alt && !self.win && vk == VK_BACK {
+            return Some(Key::CtrlBackspace);
+        }
+        if self.ctrl || self.alt || self.win {
+            return None;
+        }
+        Some(match vk {
+            VK_RETURN => Key::Enter,
+            VK_BACK => Key::Backspace,
+            VK_ESCAPE => Key::Escape,
+            VK_TAB => Key::Tab,
+            VK_LEFT => Key::Left,
+            VK_RIGHT => Key::Right,
+            VK_UP => Key::Up,
+            VK_DOWN => Key::Down,
+            VK_SPACE if self.shift => Key::ShiftSpace,
+            VK_SPACE => Key::Space,
+            _ => Key::Char(keys::to_char(self.vk, self.shift, self.caps)?),
+        })
+    }
+
+    /// The same press, to send again after committed text.
+    fn again(&self) -> INPUT {
+        sender::key_down(self.vk, self.scan, self.extended)
+    }
 }
 
 /// Everything the callbacks work on. Lives on the hook thread only.
@@ -79,6 +181,10 @@ struct HookState {
     /// The word being typed, for abbreviations: whether it started at a clean
     /// boundary, and its letters while Vietnamese composition is off.
     word: WordTracker,
+    /// Engine options, kept for the next time English + Vietnamese is chosen.
+    quick_vietnamese: bool,
+    deferred_diacritics: bool,
+    outbox: Outbox,
 }
 
 impl HookState {
@@ -88,15 +194,27 @@ impl HookState {
             combo: ComboWatcher::new(),
             abbreviations: Abbreviations::new(),
             word: WordTracker::new(),
+            quick_vietnamese: false,
+            deferred_diacritics: false,
+            outbox: Outbox::default(),
         }
     }
 
     fn apply(&mut self, command: Command) {
-        let ActivePair::InPlace(engine) = &mut self.pair;
         match command {
             Command::Reset => self.reset(),
-            Command::QuickVietnamese(on) => engine.set_quick_vietnamese(on),
-            Command::DeferredDiacritics(on) => engine.set_deferred_diacritics(on),
+            Command::Commit => {
+                self.commit(None);
+            }
+            Command::Pair(pair) => self.switch_to(pair),
+            Command::QuickVietnamese(on) => {
+                self.quick_vietnamese = on;
+                self.apply_options();
+            }
+            Command::DeferredDiacritics(on) => {
+                self.deferred_diacritics = on;
+                self.apply_options();
+            }
             Command::ModCombo(mods) => self.combo.set_combo(mods),
             Command::Abbreviations(table) => self.abbreviations = table,
         }
@@ -109,15 +227,101 @@ impl HookState {
         }
     }
 
+    fn apply_options(&mut self) {
+        if let ActivePair::InPlace(engine) = &mut self.pair {
+            engine.set_quick_vietnamese(self.quick_vietnamese);
+            engine.set_deferred_diacritics(self.deferred_diacritics);
+        }
+    }
+
+    fn switch_to(&mut self, pair: ActivePair) {
+        self.commit(None);
+        self.word.boundary();
+        if let ActivePair::Compose(old) = std::mem::replace(&mut self.pair, pair) {
+            self.outbox.retired = Some(old);
+        }
+        self.apply_options();
+    }
+
     fn reset(&mut self) {
-        let ActivePair::InPlace(engine) = &mut self.pair;
-        engine.reset_session();
+        match &mut self.pair {
+            ActivePair::InPlace(engine) => engine.reset_session(),
+            ActivePair::Compose(pair) => {
+                if pair.composer.cancel() {
+                    self.outbox.view = Some(None);
+                }
+            }
+        }
         self.word.boundary();
     }
 
+    /// Put the sentence being composed into the app, followed by `then` (the key
+    /// or click that ended it). Returns false, doing nothing, if there is none.
+    fn commit(&mut self, then: Option<INPUT>) -> bool {
+        let ActivePair::Compose(pair) = &mut self.pair else { return false };
+        let Some(text) = pair.composer.take_commit() else { return false };
+        self.outbox.input.extend(sender::build_replace(0, &text));
+        self.outbox.input.extend(then);
+        self.outbox.view = Some(None);
+        true
+    }
+
+    /// Handle a key press with a pair that composes; true means the app must not
+    /// get it. `None` if the active pair works in place.
+    fn compose_key(&mut self, press: Press, on: bool, password: bool) -> Option<bool> {
+        let ActivePair::Compose(pair) = &mut self.pair else { return None };
+        if !on || keys::is_plain_modifier(press.vk) {
+            return Some(false);
+        }
+        if password {
+            // The focus got here mid-sentence: that text was for another field.
+            self.reset();
+            return Some(false);
+        }
+        let Some(key) = press.key() else {
+            // Ctrl+S must save what was typed, so the text goes first.
+            return Some(self.commit(Some(press.again())));
+        };
+        let swallow = match pair.composer.key(&mut pair.engine, key) {
+            Outcome::PassThrough => false,
+            Outcome::Handled => true,
+            Outcome::Commit { text, resend } => {
+                self.outbox.moved = pair.composer.is_composing();
+                self.outbox.input.extend(sender::build_replace(0, &text));
+                self.outbox.input.extend(resend.then(|| press.again()));
+                true
+            }
+        };
+        if swallow {
+            self.outbox.view = Some(pair.composer.view());
+        }
+        self.outbox.learned |= pair.note_learned();
+        Some(swallow)
+    }
+
+    /// Handle a mouse button going down; true means the app must not get it. A
+    /// click moves the caret, so composing ends: in place by forgetting the
+    /// word, in the floating box by sending the text ahead of the click.
+    fn click(&mut self, button: Button) -> bool {
+        if self.commit(Some(sender::mouse_down(button))) {
+            return true;
+        }
+        self.reset();
+        false
+    }
+
+    fn take_unsaved(&mut self) -> Option<Learning> {
+        match &mut self.pair {
+            ActivePair::InPlace(_) => None,
+            ActivePair::Compose(pair) => pair.take_unsaved(),
+        }
+    }
+
     fn process_key(&mut self, key: KeyClass, shift: bool, ctrl: bool, alt: bool) -> EngineResult {
-        let ActivePair::InPlace(engine) = &mut self.pair;
-        engine.process_key(key, shift, ctrl, alt)
+        match &mut self.pair {
+            ActivePair::InPlace(engine) => engine.process_key(key, shift, ctrl, alt),
+            ActivePair::Compose(_) => EngineResult::PassThrough,
+        }
     }
 
     /// The replacement for the word Tab is ending, if it is an abbreviation
@@ -128,7 +332,7 @@ impl HookState {
         if !self.word.is_clean() {
             return None;
         }
-        let ActivePair::InPlace(engine) = &mut self.pair;
+        let ActivePair::InPlace(engine) = &mut self.pair else { return None };
         let result = if vietnamese {
             engine.expand_abbreviation(&self.abbreviations)
         } else {
@@ -162,18 +366,23 @@ impl HookState {
 thread_local! {
     /// The state and its command queue; `None` on every thread but the hook's.
     static STATE: RefCell<Option<(HookState, Receiver<Command>)>> = const { RefCell::new(None) };
+    /// The running timer that will save learned words, 0 if none.
+    static SAVE_TIMER: Cell<usize> = const { Cell::new(0) };
 }
 
 /// Run `f` on the hook state, with pending commands applied first. `None` off
 /// the hook thread. `f` must not send input or call the next hook: either could
-/// re-enter a callback while the state is borrowed.
+/// re-enter a callback while the state is borrowed. It fills the outbox instead,
+/// which is delivered here once the state is free.
 fn with_state<R>(f: impl FnOnce(&mut HookState) -> R) -> Option<R> {
-    STATE.with(|s| {
+    let (result, outbox) = STATE.with(|s| {
         s.borrow_mut().as_mut().map(|(state, commands)| {
             state.drain(commands);
-            f(state)
+            (f(state), std::mem::take(&mut state.outbox))
         })
-    })
+    })?;
+    outbox.deliver();
+    Some(result)
 }
 
 /// The user's abbreviation list, for the editor and Settings. The hook thread
@@ -186,7 +395,7 @@ pub fn set_mod_combo(mods: u32) {
     send(Command::ModCombo(mods));
 }
 
-/// Whether Vietnamese composition is active (toggled from the tray/hotkey).
+/// Whether the active pair is on (toggled from the tray/hotkey).
 static ENABLED: AtomicBool = AtomicBool::new(true);
 /// Send replacement text one char at a time (compatibility mode).
 static STEP_BY_STEP: AtomicBool = AtomicBool::new(false);
@@ -218,8 +427,17 @@ fn mark_hook_alive(time: u32) {
     LAST_HOOK_TIME.store(time, Ordering::Relaxed);
 }
 
+/// Switch to another pair. The one it replaces is freed.
+pub fn set_pair(pair: ActivePair) {
+    send(Command::Pair(pair));
+}
+
 pub fn set_enabled(on: bool) {
     ENABLED.store(on, Ordering::Relaxed);
+    if !on {
+        // Don't strand a half-typed sentence.
+        send(Command::Commit);
+    }
     // Starting fresh avoids composing across a mode switch.
     reset_engine();
 }
@@ -347,16 +565,30 @@ unsafe fn run(ready: Sender<u32>) {
     let mut hooks = Hooks::default();
     hooks.install();
     SetTimer(HWND::default(), 0, HOOK_WATCHDOG_MS, None);
+    THREAD_ID.store(GetCurrentThreadId(), Ordering::Relaxed);
     let _ = ready.send(GetCurrentThreadId());
 
     while GetMessageW(&mut msg, HWND::default(), 0, 0).0 > 0 {
+        // Apply what `send` woke us for.
+        with_state(|_| ());
         if msg.message == WM_TIMER {
-            // Keeps the queue short while there is no input.
-            with_state(|_| ());
-            hooks.check();
+            if msg.wParam.0 == SAVE_TIMER.get() {
+                let _ = KillTimer(HWND::default(), SAVE_TIMER.take());
+                if let Some(learning) = with_state(HookState::take_unsaved).flatten() {
+                    std::thread::spawn(|| learning.write());
+                }
+            } else {
+                hooks.check();
+            }
         }
     }
     hooks.remove();
+    THREAD_ID.store(0, Ordering::Relaxed);
+    // Quitting for an update can happen mid-sentence.
+    with_state(|s| s.commit(None));
+    if let Some(learning) = with_state(HookState::take_unsaved).flatten() {
+        learning.write();
+    }
 }
 
 /// The installed low-level hooks. They belong to the thread that installs
@@ -455,6 +687,26 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
         return CallNextHookEx(None, code, wparam, lparam);
     }
 
+    // Pairs that compose handle the key here; English + Vietnamese goes on below.
+    let press = Press {
+        vk: vk_code as u16,
+        scan: kb.scanCode as u16,
+        extended: (kb.flags & LLKHF_EXTENDED).0 != 0,
+        shift: key_down(VK_SHIFT.0),
+        ctrl: key_down(VK_CONTROL.0),
+        alt: key_down(VK_MENU.0),
+        // The Win key itself counts: Start opens, so the text goes first.
+        win: key_down(VK_LWIN.0)
+            || key_down(VK_RWIN.0)
+            || [VK_LWIN.0, VK_RWIN.0].contains(&(vk_code as u16)),
+        caps: caps_lock(),
+    };
+    let composed =
+        with_state(|s| s.compose_key(press, is_enabled(), focus::in_password_field())).flatten();
+    if let Some(swallow) = composed {
+        return if swallow { LRESULT(1) } else { CallNextHookEx(None, code, wparam, lparam) };
+    }
+
     let key = match vk::classify(vk_code) {
         Some(k) => k,
         None => return CallNextHookEx(None, code, wparam, lparam), // modifier/toggle
@@ -538,15 +790,21 @@ fn may_expand_abbreviation() -> bool {
     ABBREVIATIONS_ON.load(Ordering::Relaxed) && !IN_OWN_WINDOW.load(Ordering::Relaxed)
 }
 
-/// Low-level mouse hook callback — any button/press resets the session so we
-/// don't compose across a click that moved the caret.
+/// Low-level mouse hook callback: a button press ends what is being composed.
 unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION as i32 {
-        mark_hook_alive((*(lparam.0 as *const MSLLHOOKSTRUCT)).time);
-        // WM_LBUTTONDOWN(0x0201), RBUTTONDOWN(0x0204), MBUTTONDOWN(0x0207)
-        let msg = wparam.0 as u32;
-        if matches!(msg, 0x0201 | 0x0204 | 0x0207) {
-            with_state(HookState::reset);
+        let mouse = &*(lparam.0 as *const MSLLHOOKSTRUCT);
+        mark_hook_alive(mouse.time);
+        let button = match wparam.0 as u32 {
+            WM_LBUTTONDOWN => Some(Button::Left),
+            WM_RBUTTONDOWN => Some(Button::Right),
+            WM_MBUTTONDOWN => Some(Button::Middle),
+            _ => None,
+        };
+        // Not for the click we send again after committed text.
+        let button = button.filter(|_| mouse.dwExtraInfo != NOVAKEY_MAGIC);
+        if button.is_some_and(|b| with_state(|s| s.click(b)) == Some(true)) {
+            return LRESULT(1);
         }
     }
     CallNextHookEx(None, code, wparam, lparam)
@@ -554,9 +812,11 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
 
 /// Effective case for a letter: Shift XOR CapsLock.
 fn shift_state_for_letter() -> bool {
-    let shift = key_down(VK_SHIFT.0);
-    let caps = unsafe { GetKeyState(VK_CAPITAL.0 as i32) } & 0x0001 != 0;
-    shift ^ caps
+    key_down(VK_SHIFT.0) ^ caps_lock()
+}
+
+fn caps_lock() -> bool {
+    unsafe { GetKeyState(VK_CAPITAL.0 as i32) & 0x0001 != 0 }
 }
 
 /// Whether a virtual key is physically held. Not `GetKeyState`, whose
@@ -578,14 +838,173 @@ impl VkCode for KBDLLHOOKSTRUCT {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pairs::{tests::TempAppData, PairId};
+    use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX};
+    use windows::Win32::System::Threading::GetCurrentProcess;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{INPUT_KEYBOARD, INPUT_MOUSE, KEYEVENTF_KEYUP};
 
     fn type_word(state: &mut HookState, keys: &str) -> String {
         for c in keys.chars() {
             state.track_word(KeyClass::Letter(c), false, false, c.to_ascii_uppercase() as u32);
             state.process_key(KeyClass::Letter(c), false, false, false);
         }
-        let ActivePair::InPlace(engine) = &state.pair;
+        let ActivePair::InPlace(engine) = &state.pair else { panic!("not in place") };
         engine.buffer.text()
+    }
+
+    /// A state with English + Japanese active, or `None` if the packs aren't built.
+    fn japanese(name: &str) -> Option<HookState> {
+        let data = TempAppData::new(name);
+        if !data.install_packs() {
+            return None;
+        }
+        let mut state = HookState::new();
+        state.apply(Command::QuickVietnamese(true));
+        state.apply(Command::Pair(ActivePair::Compose(Box::new(data.load(PairId::EnJa).unwrap()))));
+        Some(state)
+    }
+
+    fn press(vk: u16) -> Press {
+        Press { vk, ..Press::default() }
+    }
+
+    /// Press letter keys; every one must be swallowed.
+    fn compose(state: &mut HookState, letters: &str) {
+        for c in letters.chars() {
+            let key = press(c.to_ascii_uppercase() as u16);
+            assert_eq!(state.compose_key(key, true, false), Some(true));
+        }
+    }
+
+    /// Take the outbox: the text sent, the keys after it, and whether the box
+    /// was closed.
+    fn delivered(state: &mut HookState) -> (String, Vec<u16>, bool) {
+        let out = std::mem::take(&mut state.outbox);
+        let (mut units, mut resent) = (Vec::new(), Vec::new());
+        for input in &out.input {
+            assert_eq!(input.r#type, INPUT_KEYBOARD);
+            let ki = unsafe { input.Anonymous.ki };
+            assert_eq!(ki.dwExtraInfo, NOVAKEY_MAGIC);
+            if ki.wVk.0 != 0 {
+                resent.push(ki.wVk.0);
+            } else if (ki.dwFlags & KEYEVENTF_KEYUP).0 == 0 {
+                assert!(resent.is_empty(), "text after the key that ended it");
+                units.push(ki.wScan);
+            }
+        }
+        (String::from_utf16(&units).unwrap(), resent, matches!(out.view, Some(None)))
+    }
+
+    #[test]
+    fn japanese_goes_to_the_box_then_the_app() {
+        let Some(mut state) = japanese("enter") else { return };
+        compose(&mut state, "ashita");
+        assert!(matches!(&state.outbox.view, Some(Some(v)) if v.typed == "ashita"));
+        assert_eq!(delivered(&mut state), (String::new(), vec![], false));
+        assert_eq!(state.compose_key(press(VK_RETURN.0), true, false), Some(true));
+        assert_eq!(delivered(&mut state), ("明日".into(), vec![VK_RETURN.0], true));
+        // Nothing composed: Enter is the app's.
+        assert_eq!(state.compose_key(press(VK_RETURN.0), true, false), Some(false));
+    }
+
+    #[test]
+    fn a_shortcut_or_click_sends_the_text_first() {
+        let Some(mut state) = japanese("shortcut") else { return };
+        let ctrl_s = Press { ctrl: true, ..press(b'S' as u16) };
+        assert_eq!(state.compose_key(ctrl_s, true, false), Some(false));
+        compose(&mut state, "ashita");
+        assert_eq!(state.compose_key(press(VK_SHIFT.0), true, false), Some(false));
+        assert_eq!(state.compose_key(ctrl_s, true, false), Some(true));
+        assert_eq!(delivered(&mut state), ("明日".into(), vec![b'S' as u16], true));
+
+        // Alt+Tab: the text goes before Alt, not while it is held.
+        compose(&mut state, "ashita");
+        assert_eq!(state.compose_key(Press { alt: true, ..press(0xA4) }, true, false), Some(true));
+        assert_eq!(delivered(&mut state), ("明日".into(), vec![0xA4], true));
+
+        assert!(!state.click(Button::Left));
+        compose(&mut state, "ashita");
+        assert!(state.click(Button::Left));
+        assert_eq!(state.outbox.input.last().unwrap().r#type, INPUT_MOUSE);
+    }
+
+    #[test]
+    fn turning_off_or_switching_sends_the_text_and_focus_change_drops_it() {
+        let Some(mut state) = japanese("ending") else { return };
+        compose(&mut state, "ashita");
+        state.apply(Command::Reset);
+        assert_eq!(delivered(&mut state), (String::new(), vec![], true));
+
+        compose(&mut state, "ashita");
+        state.apply(Command::Commit);
+        state.apply(Command::Reset); // as `set_enabled(false)` does
+        assert_eq!(delivered(&mut state), ("明日".into(), vec![], true));
+        assert_eq!(state.compose_key(press(b'A' as u16), false, false), Some(false));
+
+        compose(&mut state, "ashita");
+        state.apply(Command::Pair(ActivePair::InPlace(TelexEngine::new())));
+        assert!(state.outbox.retired.is_some());
+        assert_eq!(delivered(&mut state), ("明日".into(), vec![], true));
+        assert_eq!(state.compose_key(press(b'A' as u16), true, false), None);
+        // The options set while another pair was active still count.
+        assert_eq!(type_word(&mut state, "tw"), "tư");
+    }
+
+    #[test]
+    fn password_fields_get_plain_keys() {
+        let Some(mut state) = japanese("password") else { return };
+        compose(&mut state, "linh");
+        assert_eq!(state.compose_key(press(b'S' as u16), true, true), Some(false));
+        assert_eq!(delivered(&mut state), (String::new(), vec![], true));
+    }
+
+    #[test]
+    fn a_pick_is_kept_for_saving() {
+        let Some(mut state) = japanese("pick") else { return };
+        compose(&mut state, "kinou");
+        assert!(state.take_unsaved().is_none());
+        for vk in [VK_TAB, VK_RETURN] {
+            state.compose_key(press(vk.0), true, false);
+        }
+        assert!(state.outbox.learned);
+        assert!(state.take_unsaved().is_some());
+        assert!(state.take_unsaved().is_none());
+    }
+
+    /// Bytes of memory only this process uses.
+    fn private_bytes() -> usize {
+        let mut info = PROCESS_MEMORY_COUNTERS_EX::default();
+        let size = std::mem::size_of_val(&info) as u32;
+        unsafe {
+            GetProcessMemoryInfo(GetCurrentProcess(), &mut info as *mut _ as *mut _, size).unwrap();
+        }
+        info.PrivateUsage
+    }
+
+    #[test]
+    #[ignore = "measures memory; run alone with --ignored --nocapture --release"]
+    fn switching_pairs_does_not_grow_memory() {
+        let data = TempAppData::new("memory");
+        assert!(data.install_packs());
+        let mut state = HookState::new();
+        let mut switch = |pair: PairId| {
+            let next = match pair {
+                PairId::EnVi => ActivePair::InPlace(TelexEngine::new()),
+                _ => ActivePair::Compose(Box::new(data.load(pair).unwrap())),
+            };
+            state.apply(Command::Pair(next));
+            state.outbox = Outbox::default();
+            private_bytes() / 1024
+        };
+        println!("start: {} KB", private_bytes() / 1024);
+        let mut rounds = Vec::new();
+        for _ in 0..7 {
+            rounds.push([PairId::EnJa, PairId::ViJa, PairId::EnVi].map(&mut switch));
+            println!("EN+JA, VI+JA, EN+VN: {:?} KB", rounds.last().unwrap());
+        }
+        for i in 0..3 {
+            assert!(rounds[6][i] < rounds[1][i] + 5 * 1024, "grew: {rounds:?}");
+        }
     }
 
     #[test]

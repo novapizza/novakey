@@ -23,8 +23,7 @@
 //! blitted into the frame.
 //!
 //! The window is created on, and its messages pump on, the same thread that
-//! owns `crate::SETTINGS` and the hooks, so it reads/writes shared state without
-//! locking and talks to the main message window via `SendMessageW`.
+//! owns `crate::SETTINGS`, so it reads/writes that without locking and talks to the main message window via `SendMessageW`.
 
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
@@ -65,10 +64,11 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::hotkey;
+use crate::pairs::PairId;
 use crate::settings::{AppMode, Settings, Theme};
 use crate::tray::{
     CMD_ABBREVIATIONS, CMD_APPS_CHANGED, CMD_AUTOCOMPLETE, CMD_AUTOSTART, CMD_DEFERRED,
-    CMD_PLAYSOUND, CMD_QUICKVN, CMD_STEP, CMD_TOGGLE,
+    CMD_PAIR_FIRST, CMD_PLAYSOUND, CMD_QUICKVN, CMD_STEP, CMD_TOGGLE,
 };
 
 // MARK: - Layout constants (96-DPI layout units)
@@ -105,9 +105,10 @@ const CHECK_ROW_H: i32 = 24;
 /// Row height of a checkbox with a caption line.
 const CAPTIONED_ROW_H: i32 = 38;
 
-/// The INPUT METHOD group: language buttons (52), shortcut panel (48), status
+/// The INPUT METHOD group: language pair (36), on/off buttons (52), shortcut panel (48), status
 /// line (24), input mode (36), separator (12), two captioned options (46 + 38).
-const INPUT_GROUP_H: i32 = GROUP_HEAD + 52 + 48 + 24 + 36 + 12 + 46 + CAPTIONED_ROW_H + GROUP_PAD;
+const INPUT_GROUP_H: i32 =
+    GROUP_HEAD + 36 + 52 + 48 + 24 + 36 + 12 + 46 + CAPTIONED_ROW_H + GROUP_PAD;
 /// ABBREVIATIONS: a captioned checkbox, then the "Edit List…" button row.
 const ABBREV_GROUP_H: i32 = GROUP_HEAD + CAPTIONED_ROW_H + 8 + 28 + GROUP_PAD;
 /// GENERAL and COMPATIBILITY: two plain checkbox rows each.
@@ -121,7 +122,8 @@ const FOOTER_H: i32 = 12 + 30 + 10;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Region {
-    PillVi,
+    PairPick,
+    PillOn,
     PillEn,
     HotkeyChange,
     HotkeyReset,
@@ -726,7 +728,13 @@ unsafe fn activate(hwnd: HWND, region: Region, hit_rect: RECT) {
                 ))
             });
         }
-        Region::PillVi => {
+        Region::PairPick => {
+            let anchor = POINT { x: hit_rect.left, y: hit_rect.bottom };
+            if let Some(pair) = pick_pair(hwnd, anchor) {
+                send_cmd(main_hwnd, CMD_PAIR_FIRST + pair.to_u32() as usize);
+            }
+        }
+        Region::PillOn => {
             if !crate::hook::is_enabled() {
                 send_cmd(main_hwnd, CMD_TOGGLE);
             }
@@ -736,6 +744,9 @@ unsafe fn activate(hwnd: HWND, region: Region, hit_rect: RECT) {
                 send_cmd(main_hwnd, CMD_TOGGLE);
             }
         }
+        // These belong to English + Vietnamese and are greyed for other pairs.
+        Region::ToggleQuickVn | Region::ToggleDeferred | Region::ToggleAbbrev
+            if crate::active_pair() != PairId::EnVi => {}
         Region::ToggleQuickVn => send_cmd(main_hwnd, CMD_QUICKVN),
         Region::ToggleDeferred => {
             // Sub-option of Quick Vietnamese — ignore clicks while it's off.
@@ -823,6 +834,20 @@ unsafe fn pick_theme(hwnd: HWND, anchor: POINT) -> Option<Theme> {
     }
     let cmd = track_menu(hwnd, menu, anchor);
     Theme::ALL.get(cmd.checked_sub(FIRST_THEME)?).copied()
+}
+
+/// Pop up the language pairs below `anchor` (client coordinates), the active one
+/// checked. Returns the chosen pair.
+unsafe fn pick_pair(hwnd: HWND, anchor: POINT) -> Option<PairId> {
+    const FIRST_PAIR: usize = 100;
+    let menu = CreatePopupMenu().ok()?;
+    for (i, p) in PairId::ALL.into_iter().enumerate() {
+        let label = wide(p.name());
+        let flags = if p == crate::active_pair() { MF_STRING | MF_CHECKED } else { MF_STRING };
+        let _ = AppendMenuW(menu, flags, FIRST_PAIR + i, PCWSTR(label.as_ptr()));
+    }
+    let cmd = track_menu(hwnd, menu, anchor);
+    PairId::ALL.get(cmd.checked_sub(FIRST_PAIR)?).copied()
 }
 
 /// The Windows 3.1 system menu, below `anchor` (client coordinates). Returns
@@ -1001,6 +1026,9 @@ unsafe fn key_down(vk: u16) -> bool {
 
 /// Everything `paint` renders, snapshotted up front.
 struct View {
+    pair: PairId,
+    /// Another pair is being loaded.
+    loading: bool,
     enabled: bool,
     fix: bool,
     autostart: bool,
@@ -1200,6 +1228,8 @@ unsafe fn paint(hwnd: HWND) {
         }
     });
     let v = View {
+        pair: crate::active_pair(),
+        loading: crate::pair_is_loading(),
         enabled: crate::hook::is_enabled(),
         fix: crate::hook::is_fix_autocomplete(),
         autostart,
@@ -1316,13 +1346,23 @@ unsafe fn paint_content(hdc: HDC, cw: i32, v: &View, f: &Fonts, hits: &mut Vec<(
         group_box(hdc, lrect(gl, y, gr, y + INPUT_GROUP_H), "Input Method Selection", f.group);
         let mut cy = y + GROUP_HEAD;
 
-        // V / E language buttons.
+        // The language pair.
+        SelectObject(hdc, f.body);
+        draw_text(hdc, "Languages:", rect(ix, cy, ix + 160, cy + 26), p.text, LEFT);
+        let pick = rect(ir - 220, cy, ir, cy + 26);
+        let shown = if v.loading { "Loading…" } else { v.pair.name() };
+        combo(hdc, pick, shown, v.is_down(Region::PairPick), f);
+        hits.push((Region::PairPick, pick));
+        cy += 36;
+
+        // On / off: the pair's language, or plain English.
         let half = (ir - ix - 10) / 2;
-        let vi = rect(ix, cy, ix + half, cy + 40);
+        let on = rect(ix, cy, ix + half, cy + 40);
         let en = rect(ir - half, cy, ir, cy + 40);
-        lang_button(hdc, vi, "V", "Tiếng Việt", v.enabled, v.is_down(Region::PillVi), f);
+        let (letter, label) = (v.pair.badge(), v.pair.native_language());
+        lang_button(hdc, on, letter, label, v.enabled, v.is_down(Region::PillOn), f);
         lang_button(hdc, en, "E", "English", !v.enabled, v.is_down(Region::PillEn), f);
-        hits.push((Region::PillVi, vi));
+        hits.push((Region::PillOn, on));
         hits.push((Region::PillEn, en));
         cy += 52;
 
@@ -1376,13 +1416,13 @@ unsafe fn paint_content(hdc: HDC, cw: i32, v: &View, f: &Fonts, hits: &mut Vec<(
         }
         cy += 24;
 
-        // Input mode (Telex only, for now): a read-only field.
+        // Input mode, fixed for each pair: a read-only field.
         SelectObject(hdc, f.body);
         draw_text(hdc, "Input Mode:", rect(ix, cy, ix + 160, cy + 26), p.text, LEFT);
         let mode = rect(ir - 200, cy, ir, cy + 26);
         let inner = bevel(hdc, mode, Bevel::Sunken);
         fill_solid(hdc, inner, p.field);
-        draw_text(hdc, "Telex", pad_x(inner, px(8)), p.text, LEFT);
+        draw_text(hdc, v.pair.input_mode(), pad_x(inner, px(8)), p.text, LEFT);
         cy += 36;
 
         etched_line(hdc, rect(ix, cy, ir, cy));
@@ -1390,12 +1430,14 @@ unsafe fn paint_content(hdc: HDC, cw: i32, v: &View, f: &Fonts, hits: &mut Vec<(
 
         // Quick Vietnamese, then its sub-option Deferred diacritics — indented,
         // and greyed while Quick Vietnamese is off (clicks are ignored then too).
+        // Both are Telex engine options, greyed for the Japanese pairs.
+        let telex = v.pair == PairId::EnVi;
         let r = checkbox_row(
             hdc,
             (ix, ir, cy),
             "Quick Vietnamese",
             Some("Type w → ư after an initial consonant (tw→tư, chw→chư)"),
-            (v.quick_vn, true, v.is_down(Region::ToggleQuickVn)),
+            (v.quick_vn, telex, v.is_down(Region::ToggleQuickVn)),
             f,
         );
         hits.push((Region::ToggleQuickVn, r));
@@ -1405,7 +1447,7 @@ unsafe fn paint_content(hdc: HDC, cw: i32, v: &View, f: &Fonts, hits: &mut Vec<(
             (ix + 20, ir, cy),
             "Deferred diacritics (Bỏ dấu sau)",
             Some("Marks typed later apply backward (did→đi, thana→thân)"),
-            (v.quick_vn && v.deferred, v.quick_vn, v.is_down(Region::ToggleDeferred)),
+            (v.quick_vn && v.deferred, telex && v.quick_vn, v.is_down(Region::ToggleDeferred)),
             f,
         );
         hits.push((Region::ToggleDeferred, r));
@@ -1422,7 +1464,7 @@ unsafe fn paint_content(hdc: HDC, cw: i32, v: &View, f: &Fonts, hits: &mut Vec<(
             (ix, ir, cy),
             "Expand abbreviations",
             Some("Type a short form, then Tab (btw → by the way)"),
-            (v.abbrev, true, v.is_down(Region::ToggleAbbrev)),
+            (v.abbrev, v.pair == PairId::EnVi, v.is_down(Region::ToggleAbbrev)),
             f,
         );
         hits.push((Region::ToggleAbbrev, r));
@@ -1469,15 +1511,16 @@ unsafe fn paint_content(hdc: HDC, cw: i32, v: &View, f: &Fonts, hits: &mut Vec<(
         cy += 32 + 10;
 
         let caption = match v.app_mode {
-            AppMode::All => "Vietnamese typing works in every app.",
-            AppMode::Only => "Vietnamese typing only in the apps below.",
-            AppMode::Except => "Vietnamese typing everywhere except the apps below.",
+            AppMode::All => "typing works in every app.",
+            AppMode::Only => "typing only in the apps below.",
+            AppMode::Except => "typing everywhere except the apps below.",
         };
+        let caption = format!("{} {caption}", v.pair.language());
         let field = rect(ix, cy, ir, cy + 26);
         let inner = bevel(hdc, field, Bevel::Sunken);
         fill_solid(hdc, inner, p.field_soft);
         SelectObject(hdc, f.italic);
-        draw_text(hdc, caption, pad_x(inner, px(8)), p.text2, LEFT | DT_END_ELLIPSIS);
+        draw_text(hdc, &caption, pad_x(inner, px(8)), p.text2, LEFT | DT_END_ELLIPSIS);
         cy += 26;
 
         if v.app_mode != AppMode::All {
@@ -1655,7 +1698,7 @@ unsafe fn paint_chrome(
     } else {
         format!("NovaKey v{} - Ready", env!("CARGO_PKG_VERSION"))
     };
-    let lang_text = if v.enabled { "VN" } else { "EN" };
+    let lang_text = if v.enabled { v.pair.code() } else { "EN" };
     if theme() == Theme::Flat {
         // No panes: plain text under a hairline.
         let y = st.top - px(2);
@@ -2067,7 +2110,7 @@ unsafe fn combo(hdc: HDC, r: RECT, text: &str, down: bool, f: &Fonts) {
     draw_text(hdc, glyph(Glyph::Down), arrow_r, arrow_color, CENTER);
 }
 
-/// A V/E language button. The active one is lit: orange in the classic
+/// An on/off language button. The active one is lit: orange in the classic
 /// theme, the accent color in the others.
 unsafe fn lang_button(hdc: HDC, r: RECT, letter: &str, label: &str, active: bool, down: bool, f: &Fonts) {
     let p = pal();
