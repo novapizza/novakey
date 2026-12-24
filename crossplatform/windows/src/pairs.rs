@@ -2,10 +2,10 @@
 //! The language pairs, the engine behind the active one, and loading the data
 //! it needs. main.rs switches between them; hook.rs runs the active one.
 //!
-//! `ActivePair` is a plain enum rather than a trait: pairs that edit text in
-//! place and pairs that compose in a floating box give the hook different
-//! results to act on, and matching makes the compiler point at every place that
-//! must care.
+//! `ActivePair` is a plain enum rather than a trait. Every pair types into the
+//! app and corrects with backspaces, but the ones with Japanese also have a
+//! choice list, learning and a password check, and matching makes the compiler
+//! point at every place that must care.
 
 use std::fs;
 use std::io;
@@ -84,7 +84,7 @@ impl PairId {
         }
     }
 
-    /// Whether text is composed in the floating box rather than in the app.
+    /// Whether the pair has Japanese, so it uses the sentence engine and its data.
     pub fn composes(self) -> bool {
         self != PairId::EnVi
     }
@@ -113,10 +113,9 @@ impl PairId {
 }
 
 pub enum ActivePair {
-    /// Letters go straight into the app and are corrected with backspaces
-    /// (English + Vietnamese).
+    /// English + Vietnamese: corrects the word being typed.
     InPlace(TelexEngine),
-    /// Keys collect in a floating box; the app gets the finished text.
+    /// The Japanese pairs: correct the sentence being typed.
     Compose(Box<ComposePair>),
 }
 
@@ -294,12 +293,21 @@ pub mod tests {
         }
     }
 
-    fn commit(pair: &mut ComposePair, keys: &str) -> String {
+    /// What the app shows after typing `keys`.
+    fn typed(pair: &mut ComposePair, keys: &str) -> String {
+        let mut app = String::new();
         for c in keys.chars() {
             let key = if c == ' ' { Key::Space } else { Key::Char(c) };
-            assert_eq!(pair.composer.key(&mut pair.engine, key), Outcome::Handled);
+            match pair.composer.key(&mut pair.engine, key) {
+                Outcome::PassThrough => app.push(c),
+                Outcome::Handled => {}
+                Outcome::Edit { backspaces, text } => {
+                    (0..backspaces).for_each(|_| assert!(app.pop().is_some()));
+                    app += &text;
+                }
+            }
         }
-        pair.composer.take_commit().unwrap()
+        app
     }
 
     #[test]
@@ -324,9 +332,9 @@ pub mod tests {
             return;
         }
         let mut en = data.load(PairId::EnJa).unwrap();
-        assert_eq!(commit(&mut en, "ashitanomeetingha10jikaradesu."), "明日のmeetingは10時からです。");
+        assert_eq!(typed(&mut en, "ashitanomeetingha10jikaradesu."), "明日のmeetingは10時からです。");
         let mut vi = data.load(PairId::ViJa).unwrap();
-        assert!(commit(&mut vi, "tieengs Vieejt").contains("tiếng Việt"));
+        assert_eq!(typed(&mut vi, "tieengs Vieejt"), "tiếng Việt");
 
         // Vietnamese + Japanese needs its own pack too.
         fs::remove_dir_all(data.app_dir().join("packs").join(VI_PACK)).unwrap();

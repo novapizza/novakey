@@ -928,6 +928,18 @@ fn main() {
             let avg = |v: &Vec<f64>| v.iter().sum::<f64>() / v.len() as f64;
             println!("per keystroke ({} samples): avg {:.0} µs  p50 {:.0} µs  p99 {:.0} µs  max {:.0} µs",
                 lat.len(), avg(&lat), pct(&mut lat, 0.5), pct(&mut lat, 0.99), pct(&mut lat, 1.0));
+            // By length: what a key costs in the middle of a long text.
+            let long = tests.iter().map(|(i, _)| i.as_str()).collect::<Vec<_>>().join(" ");
+            for len in [25, 50, 100, 200] {
+                let prefix: String = long.chars().take(len).collect();
+                let time = |f: &dyn Fn()| {
+                    let mut v: Vec<f64> = (0..100).map(|_| { let t = Instant::now(); f(); t.elapsed().as_secs_f64() * 1e6 }).collect();
+                    pct(&mut v, 0.5)
+                };
+                println!("{len:>4} characters: text {:.0} µs  with choices {:.0} µs",
+                    time(&|| { std::hint::black_box(engine.convert_text(&prefix)); }),
+                    time(&|| { std::hint::black_box(engine.convert(&prefix, true)); }));
+            }
             println!("full sentence ({} samples): avg {:.0} µs  p99 {:.0} µs",
                 full.len(), avg(&full), pct(&mut full, 0.99));
         }

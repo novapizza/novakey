@@ -11,15 +11,17 @@ and a thin native app for each OS.
 | Pair | Engine | Typing style | Status |
 |---|---|---|---|
 | English + Vietnamese | `novakey-core` | In place | Shipping in NovaKey |
-| English + Japanese | JPKeyboard | Compose | Works in JPKeyboard for Windows |
-| Vietnamese + Japanese | JPKeyboard | Compose | Works, early version |
+| English + Japanese | JPKeyboard | In place, by sentence | In NovaKey, not released |
+| Vietnamese + Japanese | JPKeyboard | In place, by sentence | In NovaKey, early version |
 | English + Korean | New module | Not decided | Designed only |
 | English + Chinese | New module | Not decided | Scope not decided |
 
 - **In place:** letters go straight into the app, and NovaKey fixes them with
   backspaces. One syllable at a time.
-- **Compose:** keys are held in a floating box at the text cursor. The
-  finished sentence is inserted on Enter.
+- **In place, by sentence:** the same, but a correction can reach back a few
+  words, because the next word can decide what the last one meant. A popup shows
+  only the choices for a word, on Tab. This replaced a floating box that held the
+  text until Enter. "Compose" below and in the code means these pairs.
 
 "JPKeyboard" below means the separate repo at
 `Desktop/Code/Reference/JPKeyboard`. It has no git remote.
@@ -68,7 +70,7 @@ NovaKey/crossplatform/
     └── src/
         ├── pairs.rs     NEW  pair list, active pair, switching
         ├── packs.rs     NEW  download, verify, install, remove
-        ├── overlay.rs   <- JPKeyboard win/   floating box
+        ├── overlay.rs   <- JPKeyboard win/   choice list
         ├── caret.rs     <- JPKeyboard win/   finds the text cursor
         ├── focus.rs     <- JPKeyboard win/   password fields
         └── keys.rs      <- JPKeyboard win/   key to character
@@ -81,7 +83,7 @@ later, in a commit that does nothing else.
 
 ```
 key -> hook -> active pair ─┬─ InPlace: TelexEngine       -> backspaces + text
-                            └─ Compose: Composer + Engine -> floating box, then text
+                            └─ Compose: Composer + Engine -> backspaces + text
 ```
 
 ```rust
@@ -93,8 +95,9 @@ enum ActivePair {
 }
 ```
 
-Use a plain enum, not a plugin trait. There are two styles with different
-results, and a shared interface would hide a difference the hook must handle.
+Use a plain enum, not a plugin trait. The compose pairs also have a choice list,
+learning and a password check, and a shared interface would hide a difference the
+hook must handle.
 
 ### Shared behaviour
 
@@ -103,10 +106,11 @@ results, and a shared interface would hide a difference the hook must handle.
 | Hotkey | One toggle (default Ctrl+Space): active pair on or off. JPKeyboard's Alt+\` is dropped |
 | Choosing a pair | Tray menu and Settings |
 | Per-app rules | Apply to every pair |
-| Password fields | Compose pairs pass keys straight through. In-place behaviour stays as it is today |
-| Tab | While composing, opens the choices. Abbreviations work with EN + VN only at first |
-| Losing focus | In place: reset. Compose: drop the text, as JPKeyboard does today |
-| Turning off or switching pair | Insert the composed text first |
+| Password fields | Compose pairs pass keys straight through, and convert nothing in a new field before its check is answered. In-place behaviour stays as it is today |
+| Tab | After Japanese, opens the choices; otherwise the app's. Abbreviations work with EN + VN only at first |
+| Enter, Esc, arrows, click, shortcut, losing focus | End the word or sentence. The text stays as it is |
+| Turning off or switching pair | The same |
+| Vietnamese tone marks | The same spelling in every pair: hoà, khoẻ, thuỷ |
 | Injected keys | One marker, `NOVAKEY_MAGIC`. Remove `JPK_MAGIC` |
 
 ## Known conflicts
@@ -232,7 +236,7 @@ network, a cut-off download, and a damaged pack.
 
 ### Phase 5: macOS
 - [ ] Expose the Rust core through a C interface and call it from Swift.
-- [ ] Add the floating box and cursor lookup in Swift.
+- [ ] Add the choice list and cursor lookup in Swift.
 - [ ] Keep the Swift Telex engine until the Rust one passes
       `Tests/run_tests.swift`.
 - [ ] Build packs into the same format; use the same pinned hashes.

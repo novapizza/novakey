@@ -23,6 +23,9 @@ import re
 import subprocess
 import sys
 
+sys.dont_write_bytecode = True
+from vi_make_mixed import respell  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARGET = os.path.join(os.path.dirname(ROOT), "target")  # the workspace's
 EXE = os.path.join(TARGET, "release", "jpk.exe" if os.name == "nt" else "jpk")
@@ -44,7 +47,7 @@ def dump(tsv, pair):
     with open(out, encoding="utf-8") as f:
         for line in f:
             got, want, inp = line.rstrip("\n").split("\t")
-            rows.append((got, want, inp))
+            rows.append((got, respell(want), inp))
     return rows
 
 

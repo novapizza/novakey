@@ -2,7 +2,11 @@
 name = "jpk-compose"
 version = "0.1.0"
 edition = "2021"
-description = "Composition state machine for JPKeyboard: key events -> overlay view + commit actions (no OS code)"
+description = "What the Japanese pairs do with each key: corrections in place, and the choice list (no OS code)"
 
 [dependencies]
 jpkeyboard = { path = "../mixed" }
+
+[dev-dependencies]
+# Checks that both Telex readers agree.
+novakey-core = { path = "../core" }

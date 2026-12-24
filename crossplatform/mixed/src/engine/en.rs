@@ -16,6 +16,11 @@ pub struct EnParams {
     /// Unknown ASCII word (not in English list, not romaji): base + per char.
     pub unk_base: i32,
     pub unk_char: i32,
+    /// The same for an unknown word that fills a whole token of spaced text.
+    /// The space on both sides says the letters belong together (navigated,
+    /// typography), so it is cheaper than one found inside running romaji.
+    pub unk_token_base: i32,
+    pub unk_token_char: i32,
     /// Literal span containing uppercase (APIs, iPhone, GitHub).
     pub upper_base: i32,
     pub upper_lower_char: i32,
@@ -52,6 +57,10 @@ pub struct EnParams {
     /// space.
     pub token_bonus: i32,
     pub token_mode: u8,
+    /// Added for a word of 4 or more letters between two spaced words that can
+    /// only be English ("can demo it", "in dark mode, with"), which でも and
+    /// the like would otherwise win on being so frequent.
+    pub between_bonus: i32,
     /// Only English words at least this common (list rank below this) get
     /// `token_bonus`: the list also holds romanised Japanese (ashita, sensei).
     pub token_max_rank: u32,
@@ -87,6 +96,8 @@ impl Default for EnParams {
             sahen_extra: 300,
             unk_base: 6000,
             unk_char: 1500,
+            unk_token_base: 6000,
+            unk_token_char: 900,
             upper_base: 3000,
             upper_lower_char: 2500,
             chain_bonus: 2500,
@@ -97,6 +108,7 @@ impl Default for EnParams {
             short_tail_penalty: 3000,
             token_bonus: 3000,
             token_mode: 2,
+            between_bonus: 3000,
             token_max_rank: 20000,
             short_iso_only: ["no", "to", "he"].iter().map(|w| w.to_string()).collect(),
             token_bonus_particle: 1000,
@@ -213,9 +225,14 @@ impl Engine {
         key.len() <= 2 && self.en.params.short_words.iter().any(|w| w == key)
     }
 
-    /// Whether [s, e) is a whole space-delimited token (see `token_mode`).
-    pub(super) fn isolated(&self, s: usize, e: usize, sp: &[bool]) -> bool {
+    /// Whether [s, e) is a whole space-delimited token (see `token_mode`). A
+    /// bracket or quote may take the place of one of the spaces: (the new one).
+    pub(super) fn isolated(&self, chars: &[char], s: usize, e: usize, sp: &[bool]) -> bool {
         let n = sp.len() - 1;
+        let wrap = |c: char| matches!(c, '(' | ')' | '[' | ']' | '"');
+        if self.en.params.token_mode == 2 && ((sp[s] && e < n && wrap(chars[e])) || (sp[e] && s > 0 && wrap(chars[s - 1]))) {
+            return true;
+        }
         match self.en.params.token_mode {
             1 => sp[s] && sp[e],
             2 => (sp[s] || s == 0) && (sp[e] || e == n) && (sp[s] || sp[e]),
@@ -223,11 +240,132 @@ impl Engine {
         }
     }
 
+    /// Whether a common English word starts with `letters`.
+    pub fn begins_english(&self, letters: &str) -> bool {
+        let letters = letters.to_ascii_lowercase();
+        let i = self.common_words.partition_point(|w| **w < *letters);
+        self.common_words.get(i).is_some_and(|w| w.starts_with(&letters))
+    }
+
+    /// Whether `word` is in the English word list at all.
+    pub fn is_english(&self, word: &str) -> bool {
+        self.dict.english.contains_key(word.to_ascii_lowercase().as_str())
+    }
+
+    /// Whether `word` is a common English word.
+    pub fn is_common_english(&self, word: &str) -> bool {
+        self.dict.english.get(word.to_ascii_lowercase().as_str()).is_some_and(|&rank| rank < COMMON_RANK)
+    }
+
+    /// Whether the token starting at `s` is an article or the like. "to" before
+    /// one is English ("email to a client"); と never comes before one.
+    fn before_determiner(chars: &[char], sp: &[bool], s: usize) -> bool {
+        let e = (s..chars.len()).find(|&i| (i > s && sp[i]) || !chars[i].is_ascii_alphabetic()).unwrap_or(chars.len());
+        let word: String = chars[s..e].iter().map(|c| c.to_ascii_lowercase()).collect();
+        matches!(word.as_str(), "a" | "an" | "the" | "my" | "your" | "his" | "her" | "our" | "their" | "this" | "that" | "these" | "those" | "be")
+    }
+
+    /// The letters of the spaced words right before and after [s, e), and whether
+    /// the one after may still go on (nothing was typed behind it yet).
+    fn words_around(chars: &[char], sp: &[bool], s: usize, e: usize) -> Option<(String, String, bool)> {
+        let n = chars.len();
+        if s == 0 || !sp[s] || !sp[e] {
+            return None;
+        }
+        let word = |r: std::ops::Range<usize>| -> String { chars[r].iter().filter(|c| c.is_ascii_alphabetic()).collect() };
+        let before = (0..s).rev().find(|&i| i == 0 || sp[i]).unwrap_or(0);
+        let after = (e + 1..n).find(|&i| sp[i]).unwrap_or(n);
+        Some((word(before..s), word(e..after), after == n && (e == n || !sp[n])))
+    }
+
+    /// Whether both spaced words next to [s, e) can only be English.
+    fn between_english(&self, chars: &[char], sp: &[bool], s: usize, e: usize) -> bool {
+        let english = |w: &str| self.is_common_english(w) && !self.is_romaji(w);
+        Self::words_around(chars, sp, s, e)
+            .is_some_and(|(before, after, open)| english(&before) && (english(&after) || (open && self.begins_english(&after))))
+    }
+
+    /// A word after an English one, with a space behind it and nothing more yet:
+    /// "demo " is not でも until the next word says so.
+    fn last_after_english(&self, chars: &[char], sp: &[bool], s: usize, e: usize) -> bool {
+        e == chars.len() && Self::words_around(chars, sp, s, e).is_some_and(|(before, ..)| self.is_common_english(&before))
+    }
+
+    /// "no" in "said no to the plan": のと never comes before a determiner.
+    fn before_to_the(chars: &[char], sp: &[bool], s: usize) -> bool {
+        chars[s..].starts_with(&['t', 'o']) && sp[s + 2] && Self::before_determiner(chars, sp, s + 2)
+    }
+
+    /// A short word after an English one, with the word that will decide between
+    /// "to" and と not finished: it stays as typed until then.
+    fn undecided(&self, chars: &[char], sp: &[bool], s: usize, e: usize) -> bool {
+        Self::words_around(chars, sp, s, e)
+            .is_some_and(|(before, after, open)| open && self.is_common_english(&before) && self.begins_english(&after))
+    }
+
+    /// Whether [s, e) is a whole word of spaced text: nothing but spaces and
+    /// punctuation touches it, and at least one space was typed somewhere.
+    /// The unit the guard works on, like a syllable in English + Vietnamese.
+    pub(super) fn whole_token(chars: &[char], sp: &[bool], s: usize, e: usize) -> bool {
+        let n = chars.len();
+        (s == 0 || sp[s] || !chars[s - 1].is_alphanumeric()) && (e == n || sp[e] || !chars[e].is_alphanumeric()) && sp.contains(&true)
+    }
+
+    /// The end of the web address, e-mail address, or file name starting at `s`.
+    /// It is kept as typed in every pair (example.com/a?b=1, main.rs).
+    pub(super) fn address_end(chars: &[char], sp: &[bool], s: usize, lim: usize) -> Option<usize> {
+        const ENDINGS: &[&str] = &[
+            "com", "org", "net", "io", "dev", "app", "jp", "vn", "co", "ai", "html", "css", "js", "ts", "tsx", "py", "rs", "cs", "json", "yml",
+            "yaml", "xml", "md", "txt", "exe", "zip", "pdf", "docx", "xlsx", "pptx", "csv", "png", "jpg", "sql", "sh", "ps1",
+        ];
+        if !chars[s].is_ascii_alphanumeric() || (s > 0 && !sp[s] && !matches!(chars[s - 1], '(' | '[' | '"' | '\'' | '<')) {
+            return None;
+        }
+        let mut e = (s..lim).find(|&i| !chars[i].is_ascii() || matches!(chars[i], ')' | ']' | '"' | '\'' | '<' | '>')).unwrap_or(lim);
+        while e > s && matches!(chars[e - 1], '.' | ',' | '?' | '!' | ':' | ';') {
+            e -= 1;
+        }
+        let token: String = chars[s..e].iter().map(|c| c.to_ascii_lowercase()).collect();
+        let host = token.split(['/', '?', '#', ':']).next().unwrap_or("");
+        let named = host.rsplit_once('.').is_some_and(|(name, end)| !name.is_empty() && ENDINGS.contains(&end));
+        let mail = token.split_once('@').is_some_and(|(name, host)| !name.is_empty() && host.contains('.'));
+        (named || mail || token.contains("://")).then_some(e)
+    }
+
+    /// The end of the English contraction starting at `s` (don't, we're,
+    /// o'clock, and names like Tanaka-san), which must run to the end of its token. Without this the
+    /// apostrophe splits the word and romaji claims the pieces (ドンt, 店お'clock).
+    pub(super) fn contraction_end(&self, chars: &[char], sp: &[bool], s: usize, lim: usize) -> Option<usize> {
+        if s > 0 && !sp[s] && chars[s - 1].is_alphanumeric() {
+            return None;
+        }
+        let letters = |from: usize| (from..lim).take_while(|&i| chars[i].is_ascii_alphabetic()).count();
+        let lower = |a: usize, b: usize| -> String { chars[a..b].iter().map(|c| c.to_ascii_lowercase()).collect() };
+        let mid = s + letters(s);
+        // A name written in English: Tanaka-san.
+        let name = mid < lim && chars[mid] == '-' && chars[s].is_ascii_uppercase();
+        if mid == s || mid >= lim || !(name || chars[mid] == '\'') {
+            return None;
+        }
+        let e = mid + 1 + letters(mid + 1);
+        if e < lim && chars[e].is_alphanumeric() {
+            return None;
+        }
+        let stem = lower(s, mid);
+        let ok = name && matches!(lower(mid + 1, e).as_str(), "san" | "sama" | "kun" | "chan") || !name && match lower(mid + 1, e).as_str() {
+            "t" => stem.ends_with('n'),
+            "re" | "ve" | "ll" | "m" | "d" | "s" => self.dict.english.contains_key(stem.as_str()) || !self.is_romaji(&stem),
+            "clock" => stem == "o",
+            _ => false,
+        };
+        ok.then_some(e)
+    }
+
     pub(super) fn en_is_short(&self, nd: &Node, chars: &[char], sp: &[bool]) -> bool {
         if nd.kind != Kind::En || nd.e - nd.s > 2 || !matches!(nd.out, Out::Span) {
             return false;
         }
-        if self.isolated(nd.s as usize, nd.e as usize, sp) {
+        if self.isolated(chars, nd.s as usize, nd.e as usize, sp) {
             return false;
         }
         let w = &chars[nd.s as usize..nd.e as usize];
@@ -264,6 +402,12 @@ impl Engine {
 
         // 3. English words, unknown ASCII words, uppercase literals.
         if c0.is_ascii_alphabetic() {
+            if let Some(e) = self.contraction_end(chars, sp, s, lim) {
+                push(
+                    nodes,
+                    Node { s: s as u16, e: e as u16, lid: POS_NOUN, rid: POS_NOUN, cost: p.base, kind: Kind::En, out: Out::Span },
+                );
+            }
             lower.clear();
             let max_e = lim.min(s + p.max_len);
             // An unknown ASCII run must not swallow a known word ("bugwofix").
@@ -312,9 +456,15 @@ impl Engine {
                     continue;
                 }
                 // A known English word filling a whole space-delimited token.
-                let tok = if known.is_some_and(|r| r < p.token_max_rank) && self.isolated(s, e, sp) {
-                    if len <= 2 && p.short_iso_only.contains(lower) {
+                let tok = if known.is_some_and(|r| r < p.token_max_rank) && self.isolated(chars, s, e, sp) {
+                    if (len >= 4 && self.last_after_english(chars, sp, s, e)) || (lower == "no" && Self::before_to_the(chars, sp, e)) {
+                        p.token_bonus + 2 * p.between_bonus
+                    } else if (lower == "to" && Self::before_determiner(chars, sp, e)) || (len == 2 && self.undecided(chars, sp, s, e)) {
+                        p.token_bonus + p.token_bonus_particle
+                    } else if len <= 2 && p.short_iso_only.contains(lower) {
                         p.token_bonus_particle
+                    } else if len >= 4 && self.between_english(chars, sp, s, e) {
+                        p.token_bonus + p.between_bonus
                     } else {
                         p.token_bonus
                     }
@@ -326,7 +476,7 @@ impl Engine {
                     && !has_up
                     && !(p.particle_unspaced && self.en.lm.is_some())
                     && p.short_iso_only.contains(lower)
-                    && !self.isolated(s, e, sp);
+                    && !self.isolated(chars, s, e, sp);
                 if iso_only {
                     short = false;
                 }
@@ -364,8 +514,12 @@ impl Engine {
                         };
                         add(nodes, self.en_cost(rank) + pen - tok);
                     }
-                } else if !parsable && len >= 3 && !known_at_s {
-                    add(nodes, p.unk_base + len as i32 * p.unk_char);
+                } else if !parsable && len >= 3 {
+                    if Self::whole_token(chars, sp, s, e) {
+                        add(nodes, p.unk_token_base + len as i32 * p.unk_token_char);
+                    } else if !known_at_s {
+                        add(nodes, p.unk_base + len as i32 * p.unk_char);
+                    }
                 }
             }
         }

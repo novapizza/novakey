@@ -38,7 +38,7 @@ pub fn to_char(vk: u16, shift: bool, caps: bool) -> Option<char> {
 }
 
 /// Shift, Ctrl and Caps Lock: pressing one alone never ends a composition. Alt
-/// does, like the Win key: text sent while Alt is held arrives as menu keys.
+/// does, like the Win key: it takes the focus to a menu.
 pub fn is_plain_modifier(vk: u16) -> bool {
     matches!(vk, 0x10 | 0x11 | 0x14 | 0xA0..=0xA3)
 }
@@ -70,7 +70,7 @@ mod tests {
     fn modifiers() {
         assert!(is_plain_modifier(0x10));
         assert!(is_plain_modifier(0xA2));
-        assert!(!is_plain_modifier(0x5B)); // Win and Alt commit
+        assert!(!is_plain_modifier(0x5B)); // Win and Alt end it
         assert!(!is_plain_modifier(0xA4));
     }
 }

@@ -24,6 +24,24 @@ pub const POS_SYM: u16 = 2644; // 記号,一般
 pub const POS_KUTEN: u16 = 2652; // 記号,句点,。
 pub const POS_TOUTEN: u16 = 2658; // 記号,読点,、
 
+/// English words ranked below this are common enough to expect while typing.
+const COMMON_RANK: u32 = 10_000;
+
+/// 助詞 and the like: written right against the word before and after it.
+fn is_particle(pos: u16) -> bool {
+    matches!(pos, 268..=433)
+}
+
+/// 助動詞, 動詞, 形容詞, 感動詞: a predicate, so Japanese grammar and not just a term.
+fn is_predicate(pos: u16) -> bool {
+    matches!(pos, 29..=267 | 434..=1840 | 2196..=2592)
+}
+
+/// Goes with the noun after it: 動詞, 形容詞, 接頭詞, 連体詞.
+fn is_modifier(pos: u16) -> bool {
+    matches!(pos, 434..=1840 | 2196..=2590 | 2596..=2642 | 2659..=2671)
+}
+
 /// Candidate short English words (filtered to those that read as romaji).
 /// Longest input converted in one call. The search allocates memory that
 /// grows with the square of the input length, and node positions are u16.
@@ -221,6 +239,8 @@ pub struct Engine {
     pub word_lang: WordLang,
     /// English (the word language of the EN + JA pair).
     pub en: English,
+    /// The common English words in order, to look up beginnings of words.
+    common_words: Vec<Box<str>>,
     /// Vietnamese (the word language of the VN + JP pair); empty unless loaded.
     pub vi: Vietnamese,
     /// Per-entry extra cost: corpus-frequency penalty among words that share
@@ -245,12 +265,15 @@ impl Engine {
             lm_en_class: true,
             word_lang: WordLang::English,
             en: English::default(),
+            common_words: Vec::new(),
             vi: Vietnamese::default(),
             entry_pen: Vec::new(),
             romaji: Romaji::new(),
         };
         let words: Vec<&str> = DEFAULT_SHORT_EN.split_whitespace().collect();
         e.set_short_en_words(&words);
+        e.common_words = e.dict.english.iter().filter(|&(_, &rank)| rank < COMMON_RANK).map(|(w, _)| (**w).into()).collect();
+        e.common_words.sort_unstable();
         e
     }
 
@@ -288,18 +311,24 @@ impl Engine {
         self.run(input, with_candidates).0
     }
 
+    /// The same text and segments as `convert`, without what only a choice list
+    /// needs: candidates, margins, runners-up. For every key while typing.
+    pub fn convert_text(&self, input: &str) -> Conversion {
+        self.run_k(input, false, 0, false).0
+    }
+
     /// Like `convert`, plus up to `k` whole-sentence alternatives in
     /// `Conversion::alternatives` (what an input method shows as its
     /// candidate list for the whole input).
     pub fn convert_nbest(&self, input: &str, with_candidates: bool, k: usize) -> Conversion {
-        self.run_k(input, with_candidates, k).0
+        self.run_k(input, with_candidates, k, true).0
     }
 
     fn run(&self, input: &str, with_candidates: bool) -> (Conversion, Vec<Node>, Vec<char>) {
-        self.run_k(input, with_candidates, 0)
+        self.run_k(input, with_candidates, 0, true)
     }
 
-    fn run_k(&self, input: &str, with_candidates: bool, k: usize) -> (Conversion, Vec<Node>, Vec<char>) {
+    fn run_k(&self, input: &str, with_candidates: bool, k: usize, margins: bool) -> (Conversion, Vec<Node>, Vec<char>) {
         let p = &self.params;
         let (input, overflow) = match input.char_indices().nth(MAX_INPUT_CHARS) {
             Some((i, _)) => input.split_at(i),
@@ -368,6 +397,10 @@ impl Engine {
             let c0 = chars[s];
             self.ja_nodes(&scan, s, lim, &mut nodes, &mut starts[s], &mut scratch);
             self.word_nodes(&scan, s, lim, &mut nodes, &mut starts[s], &mut scratch.lower);
+            if let Some(e) = Self::address_end(&chars, &sp, s, lim) {
+                starts[s].push(nodes.len() as u32);
+                nodes.push(Node { s: s as u16, e: e as u16, lid: POS_NOUN, rid: POS_NOUN, cost: 0, kind: Kind::Lit, out: Out::Span });
+            }
             let mut push = |nodes: &mut Vec<Node>, nd: Node| {
                 starts[s].push(nodes.len() as u32);
                 nodes.push(nd);
@@ -808,8 +841,8 @@ impl Engine {
         }
         path.reverse();
 
-        let (beta, next) = self.backward(&nodes, &starts, &ends, &best, n, &chars, &sp);
-        let conf = self.margins(&nodes, &beta, &best, &path, n);
+        let (beta, next) = if margins { self.backward(&nodes, &starts, &ends, &best, n, &chars, &sp) } else { Default::default() };
+        let conf = if margins { self.margins(&nodes, &beta, &best, &path, n) } else { vec![(i32::MAX, u32::MAX); path.len()] };
 
         let mut segments = Vec::with_capacity(path.len());
         let mut text = String::new();
@@ -1003,13 +1036,15 @@ impl Engine {
     }
 
     /// Output of a node sequence: each node's text, and the joined sentence.
-    /// - Punctuation typed as `. , ? !` is Japanese (。、？！) in a sentence
-    ///   that contains Japanese, and stays ASCII in a sentence that doesn't
-    ///   ("Thanks!"). Inside a token it always stays ASCII (example.com, 3.5).
+    /// - Punctuation typed as `. , ? !` is Japanese (。、？！) in a Japanese
+    ///   sentence (see `is_ja_sentence`) and stays ASCII in an English one, also
+    ///   around a Japanese term. Inside a token it is always ASCII.
     /// - Neighbouring English words get a space (typed or not). A typed space
     ///   is also kept between any two non-Japanese pieces ("by 5pm",
     ///   "Let's meet", "at 3:30") and after ASCII sentence punctuation.
-    ///   Typed spaces next to Japanese are dropped, as Japanese is written.
+    ///   Typed spaces next to Japanese are dropped in a Japanese sentence, as
+    ///   Japanese is written; an English sentence keeps them. Never
+    ///   after 。 or 、, which bring their own.
     fn render(&self, nodes: &[Node], seq: &[u32], chars: &[char], boundary: &[bool]) -> (Vec<String>, String) {
         let m = seq.len();
         let nd = |i: usize| &nodes[seq[i] as usize];
@@ -1031,14 +1066,25 @@ impl Engine {
             })
             .collect();
         let ja_at = |i: usize| is_ja[i];
-        // Which sentences contain Japanese. A sentence ends at . ? ! (typed).
-        let mut sent_has_ja = vec![false; m];
+        // Punctuation inside a token (example.com, 3.5).
+        let in_token = |i: usize| {
+            let s = nd(i).s as usize;
+            i > 0
+                && !ja_at(i - 1)
+                && s > 0
+                && chars[s - 1].is_ascii_alphanumeric()
+                && s + 1 < chars.len()
+                && !boundary[s + 1]
+                && chars[s + 1].is_ascii_alphanumeric()
+        };
+        // Which sentences are Japanese. A sentence ends at . ? ! (typed).
+        let mut ja_sentence = vec![false; m];
         let mut a = 0;
         for i in 0..m {
-            let ends = nd(i).kind == Kind::Sym && matches!(chars[nd(i).s as usize], '.' | '?' | '!');
+            let ends = nd(i).kind == Kind::Sym && matches!(chars[nd(i).s as usize], '.' | '?' | '!') && !in_token(i);
             if ends || i + 1 == m {
-                let has = (a..=i).any(ja_at);
-                sent_has_ja[a..=i].iter_mut().for_each(|x| *x = has);
+                let ja = self.is_ja_sentence(nodes, &seq[a..=i], &is_ja[a..=i]);
+                ja_sentence[a..=i].iter_mut().for_each(|x| *x = ja);
                 a = i + 1;
             }
         }
@@ -1047,13 +1093,6 @@ impl Engine {
                 continue;
             }
             let s = nd(i).s as usize;
-            let in_token = i > 0
-                && !ja_at(i - 1)
-                && s > 0
-                && chars[s - 1].is_ascii_alphanumeric()
-                && s + 1 < chars.len()
-                && !boundary[s + 1]
-                && chars[s + 1].is_ascii_alphanumeric();
             // VN + JP: a Vietnamese sentence with a Japanese term stays
             // Vietnamese, so punctuation is Japanese only right after
             // Japanese, and before a typed space only when Japanese follows
@@ -1063,13 +1102,26 @@ impl Engine {
                 let space_after = i + 1 < m && boundary[nd(i + 1).s as usize];
                 i > 0 && ja_at(i - 1) && (!space_after || ja_at(i + 1))
             } else {
-                sent_has_ja[i]
+                ja_sentence[i] || (i > 0 && ja_at(i - 1) && i + 1 < m && ja_at(i + 1))
             };
-            if in_token || !ja_punct {
+            if in_token(i) || !ja_punct {
                 pieces[i] = chars[s].to_string();
             }
         }
         let non_ja = |i: usize, piece: &str| !ja_at(i) && !(nd(i).kind == Kind::Sym && !piece.is_ascii());
+        let split_token = self.split_tokens(nodes, seq, chars, boundary);
+        // EN + JA, in an English sentence: whether Japanese grammar holds the two
+        // together, so that a typed space goes ("このidea"). A Japanese term
+        // keeps its spaces ("at 新宿駅 today").
+        let attached = |i: usize| {
+            let (l, r) = (nd(i - 1).rid, nd(i).lid);
+            match (ja_at(i - 1), ja_at(i)) {
+                (true, true) => true,
+                (true, false) => is_particle(l) || is_modifier(l),
+                (false, true) => is_particle(r) || is_predicate(r),
+                (false, false) => false,
+            }
+        };
         let mut text = String::new();
         for i in 0..m {
             if i > 0 {
@@ -1086,8 +1138,9 @@ impl Engine {
                         || (typed && (viet(l.kind) || viet(r.kind) || ascii_punct) && !(r.kind == Kind::Sym && !pieces[i].is_ascii()))
                         || (typed && non_ja(i - 1, &pieces[i - 1]) && (non_ja(i, &pieces[i]) || l_sentence_end))
                 } else {
-                    (self.is_word(l.kind) && self.is_word(r.kind))
+                    (self.is_word(l.kind) && self.is_word(r.kind) && !split_token[i])
                         || (typed && non_ja(i - 1, &pieces[i - 1]) && (non_ja(i, &pieces[i]) || l_sentence_end))
+                        || (typed && !ja_sentence[i] && !attached(i) && !matches!(pieces[i - 1].as_str(), "。" | "、"))
                 };
                 if space {
                     text.push(' ');
@@ -1096,6 +1149,61 @@ impl Engine {
             text.push_str(&pieces[i]);
         }
         (pieces, text)
+    }
+
+    /// Whether a sentence is Japanese with English words in it, rather than
+    /// English with Japanese terms: it ends in Japanese grammar (…です, …て; more
+    /// than one word of it if the sentence is long), or particles tie its English
+    /// words together and Japanese is at least half.
+    fn is_ja_sentence(&self, nodes: &[Node], seq: &[u32], is_ja: &[bool]) -> bool {
+        let nd = |i: usize| &nodes[seq[i] as usize];
+        let ja = is_ja.iter().filter(|&&x| x).count();
+        let words = (0..seq.len()).filter(|&i| self.is_word(nd(i).kind)).count();
+        if ja == 0 || words == 0 {
+            return ja > 0;
+        }
+        let last = (0..seq.len()).rev().find(|&i| nd(i).kind != Kind::Sym);
+        if (ja > 1 || words <= 4) && last.is_some_and(|i| is_ja[i] && (is_predicate(nd(i).rid) || is_particle(nd(i).rid))) {
+            return true;
+        }
+        let tied = (0..seq.len()).any(|i| {
+            is_ja[i]
+                && ((i > 0 && self.is_word(nd(i - 1).kind) && is_particle(nd(i).lid))
+                    || (i + 1 < seq.len() && self.is_word(nd(i + 1).kind) && is_particle(nd(i).rid)))
+        });
+        tied && ja >= words
+    }
+
+    /// For each node, whether it continues an English token that the words were
+    /// typed around with spaces. Such a token stays in one piece, as typed
+    /// (roadmap, localization): the user puts the spaces. Letters typed without
+    /// any spaces are still split into words ("onemoretime"), but not at an
+    /// unknown one.
+    fn split_tokens(&self, nodes: &[Node], seq: &[u32], chars: &[char], boundary: &[bool]) -> Vec<bool> {
+        let mut out = vec![false; seq.len()];
+        let unknown = |ni: u32| {
+            let word = &chars[nodes[ni as usize].s as usize..nodes[ni as usize].e as usize];
+            word.iter().all(|c| c.is_ascii_lowercase()) && !self.dict.english.contains_key(word.iter().collect::<String>().as_str())
+        };
+        let mut a = 0;
+        while a < seq.len() {
+            let mut b = a + 1;
+            if self.is_word(nodes[seq[a] as usize].kind) {
+                while b < seq.len() && self.is_word(nodes[seq[b] as usize].kind) && !boundary[nodes[seq[b] as usize].s as usize] {
+                    b += 1;
+                }
+                let (s, e) = (nodes[seq[a] as usize].s as usize, nodes[seq[b - 1] as usize].e as usize);
+                if b - a > 1 && Self::whole_token(chars, boundary, s, e) {
+                    out[a + 1..b].iter_mut().for_each(|x| *x = true);
+                } else {
+                    for i in a + 1..b {
+                        out[i] = unknown(seq[i - 1]) || unknown(seq[i]);
+                    }
+                }
+            }
+            a = b;
+        }
+        out
     }
 
     /// Backward pass: `beta[m]` = cheapest way from node m to the end of the

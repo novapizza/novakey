@@ -692,7 +692,7 @@ unsafe fn pair_loaded(hwnd: HWND) {
 /// Hand a ready pair to the hook thread and show it everywhere.
 unsafe fn use_pair(hwnd: HWND, pair: PairId, ready: ActivePair) {
     LOADING.set(None);
-    // The box and the password check must be there before the first key.
+    // The popup and the password check must be there before the first key.
     if pair.composes() {
         overlay::create();
         focus::watch();

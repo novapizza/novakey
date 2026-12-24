@@ -131,7 +131,11 @@ impl Vietnamese {
         let plain = rows(&text);
         let ids: HashMap<String, u32> = plain.iter().enumerate().map(|(i, (w, _))| (w.clone(), i as u32)).collect();
         let counts = plain.iter().map(|&(_, c)| c).collect();
-        let marked = std::fs::read_to_string(dir.join(MARKED_FILE)).map(|t| rows(&t).into_iter().collect()).unwrap_or_default();
+        // The file may place tones the old way (hòa); `decode` gives hoà.
+        let mut marked: HashMap<String, u32> = HashMap::new();
+        for (w, count) in std::fs::read_to_string(dir.join(MARKED_FILE)).map(|t| rows(&t)).unwrap_or_default() {
+            *marked.entry(viet::respell(&w)).or_insert(0) += count;
+        }
         let mut v = Vietnamese { ids, counts, marked, ..Default::default() };
         if let Ok(lm) = Lm::load(&dir.join(LM_FILE)) {
             if lm.uni.len() == v.ids.len() + 2 {
@@ -174,6 +178,13 @@ impl Engine {
     /// typed when it is neither Vietnamese nor romaji.
     pub(super) fn vi_nodes(&self, scan: &Scan, s: usize, lim: usize, nodes: &mut Vec<Node>, starts: &mut Vec<u32>) {
         let chars = scan.chars;
+        // don't, we're: English in any pair, never romaji around an apostrophe.
+        if chars[s].is_ascii_alphabetic() {
+            if let Some(e) = self.contraction_end(chars, scan.sp, s, lim) {
+                starts.push(nodes.len() as u32);
+                nodes.push(Node { s: s as u16, e: e as u16, lid: POS_NOUN, rid: POS_NOUN, cost: self.vi.params.english_base, kind: Kind::Lit, out: Out::Span });
+            }
+        }
         let Some((e, closed)) = Self::vi_run(chars, scan.sp, s, lim) else { return };
         // Running on, only a token romaji can't read is safe to claim.
         if !closed && scan.reach[s * scan.w + e] {
@@ -185,7 +196,15 @@ impl Engine {
             starts.push(nodes.len() as u32);
             nodes.push(Node { s: s as u16, e: e as u16, lid: POS_NOUN, rid: POS_NOUN, cost, kind, out });
         };
-        if let Some(syl) = viet::decode(&token) {
+        // The keys spell a marked syllable that Vietnamese text never uses, and
+        // an English word: Meet, not Mêt; test, not tét.
+        let english_rank = self.dict.english.get(token.to_ascii_lowercase().as_str()).copied();
+        let common = english_rank.is_some_and(|r| r < self.en.params.token_max_rank);
+        let syllable = viet::decode(&token).filter(|syl| {
+            !(syl.marked && common && token.len() > 2 && !self.vi.marked.is_empty() && !self.vi.marked.contains_key(&syl.text.to_lowercase()))
+        });
+        let by_marks = syllable.is_none() && viet::decode(&token).is_some();
+        if let Some(syl) = syllable {
             let rank = self.vi.rank(&syl.plain);
             let mut cost = p.base + (p.log * ((rank as f32) + 2.0).ln()) as i32;
             if syl.marked {
@@ -208,8 +227,7 @@ impl Engine {
         }
         let len = e - s;
         let has_up = scan.upper[e] > scan.upper[s];
-        let english = if len >= p.english_min_len { self.dict.english.get(token.to_ascii_lowercase().as_str()) } else { None };
-        if let Some(&rank) = english {
+        if let Some(rank) = english_rank.filter(|_| len >= p.english_min_len || by_marks) {
             push(Kind::Lit, p.english_base + (p.english_log * ((rank as f32) + 2.0).ln()) as i32, Out::Span);
         } else if len >= 2 && (has_up || !scan.reach[s * scan.w + e]) {
             push(Kind::Lit, p.lit_base + p.lit_char * len as i32, Out::Span);

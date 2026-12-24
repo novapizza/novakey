@@ -20,7 +20,7 @@ import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 
 sys.dont_write_bytecode = True
-from vi_make_mixed import plain, telex  # noqa: E402
+from vi_make_mixed import plain, respell, telex  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARGET = os.path.join(os.path.dirname(ROOT), "target")  # the workspace's
@@ -57,7 +57,7 @@ def parse(line, passage, style):
     """[(keys, expected, kind)]"""
     typed = STYLES[passage][style]
     toks, english = [], typed is None
-    for t in TOKEN.findall(unicodedata.normalize("NFC", line)):
+    for t in TOKEN.findall(respell(line)):
         if t in "«»":
             english = typed is None or t == "«"
         elif t[0] == "{":

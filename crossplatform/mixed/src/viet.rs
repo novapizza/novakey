@@ -226,9 +226,18 @@ fn tone_target(s: &[char]) -> usize {
     if idx.len() == 3 {
         return idx[1];
     }
-    // Two vowels and no final: on the first (old style: hòa, khỏe, thủy),
-    // which Vietnamese text uses 2-4 times as often as hoà, khoẻ, thuỷ.
+    // oa, oe: on the second (hoà, khoẻ), as `novakey-core` places it, so a word
+    // looks the same in every pair. Other open pairs: on the first (thủy, mía).
+    if s[idx[0]] == 'o' && matches!(s[idx[1]], 'a' | 'e') {
+        return idx[1];
+    }
     idx[0]
+}
+
+/// The same syllable with its tone where `decode` puts it (hòa -> hoà).
+pub fn respell(word: &str) -> String {
+    let (base, tone) = split_tone(word);
+    with_tone(&base, tone)
 }
 
 /// Put `tone` on a toneless syllable (lowercase, marks kept).
@@ -729,8 +738,8 @@ mod tests {
         assert_eq!(d("masu").as_deref(), Some("máu"));
         assert_eq!(d("cuar").as_deref(), Some("của"));
         assert_eq!(d("cuwar").as_deref(), Some("cửa"));
-        assert_eq!(d("hoaf").as_deref(), Some("hòa"));
-        assert_eq!(d("khoer").as_deref(), Some("khỏe"));
+        assert_eq!(d("hoaf").as_deref(), Some("hoà"));
+        assert_eq!(d("khoer").as_deref(), Some("khoẻ"));
         // The lone-w shortcut is off (TELEX_W_ALONE).
         assert_eq!(d("w"), None);
         assert_eq!(d("tw"), None);

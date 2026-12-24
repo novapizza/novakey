@@ -34,6 +34,14 @@ def telex(word):
     return s + tone
 
 
+def respell(text):
+    """Place the tone of an open oa / oe the way the engine does: hòa -> hoà."""
+    def move(m):
+        o, tone = unicodedata.normalize("NFD", m[1])
+        return o + unicodedata.normalize("NFC", m[2] + tone)
+    return re.sub(r"([òóỏõọÒÓỎÕỌ])([aeAE])(?!\w)", move, unicodedata.normalize("NFC", text))
+
+
 def plain(word):
     s = "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c))
     return s.replace("đ", "d").replace("Đ", "D")

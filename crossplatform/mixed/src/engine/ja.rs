@@ -15,6 +15,9 @@ impl Engine {
             if !s.is_empty() && s.is_ascii() {
                 pen[i] = ascii_pen.min(i16::MAX as i32) as i16;
             }
+            if !crate::erasable(s) {
+                pen[i] = i16::MAX;
+            }
         }
         if let Some(lm) = &lm {
             let min = self.lm_params.min_count;

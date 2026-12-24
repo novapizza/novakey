@@ -117,11 +117,17 @@ Type `uw` for a standalone `ư`.
   - `Restore` → suppress the key, emit the restore text, then re-inject the
     original word-break key at the end of the batch (injected input queues
     *behind* the original on Windows, so we append it to preserve order).
-- The Japanese pairs (`ActivePair::Compose`) don't touch the app while you type:
-  keys go to `jpk-compose` and the mixed-language engine, and the text shows in a
-  floating box (`overlay.rs`) placed at the text cursor (`caret.rs`). Enter, a
-  shortcut, a click, turning NovaKey off or switching pair sends the text to the
-  app first. Losing the focus drops it. Password fields get plain keys (`focus.rs`).
+- The Japanese pairs (`ActivePair::Compose`) type into the app the same way, but
+  `jpk-compose` corrects the sentence rather than one word. The app always shows
+  exactly what stays, so Enter, Esc, arrows, a click, a shortcut or losing the
+  focus just end the sentence. Letters stay as typed until they can only mean
+  something else, as English does in English + Vietnamese.
+- Tab after Japanese opens the choice list (`overlay.rs`) at the text cursor
+  (`caret.rs`): 1 to 9 or Enter picks, ← → moves to another word, Esc closes.
+  Without Japanese, Tab is the app's. Shift+Space puts the last word in the other
+  language.
+- Each new sentence stays as typed until `focus.rs` has said it is not in a
+  password field; there, the pairs do nothing and learn nothing.
 - Self-injected events are tagged `dwExtraInfo = NOVAKEY_MAGIC` and skipped by
   the hook (equivalent of the macOS CGEventSource stateID). We do **not** skip
   all `LLKHF_INJECTED`.

@@ -92,7 +92,8 @@ try {
     Run "english" @("Can you review my PR? Thanks!", "{ENTER}") "Can you review my PR? Thanks!`r`n"
     Run "mixed2" @("konoissuehaashitamadenifixshimasu. Thanks!", "{ENTER}") "このissueは明日までにfixします。Thanks!`r`n"
     Run "backspace" @("kyouhaa", "{BACKSPACE}", "{ENTER}") "今日は`r`n"
-    Run "escape" @("abc", "{ESC}", "ok", "{ENTER}") "ok`r`n"
+    Run "no enter" @("ashitanomeetingha10jikaradesu.") "明日のmeetingは10時からです。"
+    Run "escape" @("ashita", "{ESC}", "ok", "{ENTER}") "明日ok`r`n"
     Run "idle keys" @("{ENTER}", "x", "{ENTER}") "`r`nx`r`n"
     Run "turn off" @("ashita", "^ ", "abc", "^ ") "明日abc"
     Run "shortcut" @("ashita", "^a", "{DELETE}", "ok", "{ENTER}") "ok`r`n"
@@ -103,14 +104,15 @@ try {
     Check "switch pair" $text.Text ($text.Text -ceq "明日")
     Set-Pair $EnJa
 
-    # Focus moves away mid-sentence: the text must not follow.
-    $text.Clear(); Send $form @("abc")
+    # Focus moves away mid-sentence: the text stays, and typing starts afresh.
+    $text.Clear(); Send $form @("ashita")
     $other = New-Window "NovaKey e2e 2" @((New-Object Windows.Forms.TextBox))
     $other.Close(); Set-Front $form $text
-    Run "focus moves" @("ok", "{ENTER}") "ok`r`n"
+    Check "focus moves" $text.Text ($text.Text -ceq "明日")
+    Run "after focus" @("ok", "{ENTER}") "ok`r`n"
 
     # A password box gets the keys as typed. Then the focus moves into one
-    # mid-sentence, with no click: the sentence is dropped.
+    # mid-sentence, with no click: the text before stays in its own field.
     $user = New-Object Windows.Forms.TextBox; $user.Dock = "Top"
     $pass = New-Object Windows.Forms.TextBox; $pass.UseSystemPasswordChar = $true; $pass.Dock = "Bottom"
     $login = New-Window "NovaKey e2e login" @($pass, $user)
@@ -119,7 +121,16 @@ try {
     $pass.Clear(); [void]$user.Focus(); Pump 400
     Send $login @("linh"); [void]$pass.Focus(); Pump 400
     Send $login @("s3cret!", "{ENTER}")
-    Check "login" "$($user.Text)|$($pass.Text)" ($user.Text -ceq "" -and $pass.Text -ceq "s3cret!")
+    Check "login" "$($user.Text)|$($pass.Text)" ($user.Text -ceq "linh" -and $pass.Text -ceq "s3cret!")
+    # The same without a pause, as a password manager types it.
+    $user.Clear(); $pass.Clear(); $user.TabIndex = 0; $pass.TabIndex = 1; [void]$user.Focus(); Pump 400
+    Send $login @("linh{TAB}kinouPassw0rd!")
+    Check "fast login" "$($user.Text)|$($pass.Text)" ($user.Text -ceq "linh" -and $pass.Text -ceq "kinouPassw0rd!")
+    # The app moves the focus to an ordinary field: corrections stay out of it.
+    $pass.UseSystemPasswordChar = $false; $user.Clear(); $pass.Text = "keep "; [void]$user.Focus(); Pump 400
+    Send $login @("ashit"); [void]$pass.Focus(); $pass.SelectionStart = 5; Pump 400
+    Send $login @("ashita")
+    Check "next field" "$($user.Text)|$($pass.Text)" ($pass.Text -ceq "keep 明日")
     $login.Close(); Set-Front $form $text
 
     "--- Vietnamese + Japanese"

@@ -103,6 +103,7 @@ name = "jpk-compose"
 version = "0.1.0"
 dependencies = [
  "jpkeyboard",
+ "novakey-core",
 ]
 
 [[package]]
