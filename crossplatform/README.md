@@ -96,6 +96,9 @@ since `ư` and `ơ` always co-occur in Vietnamese. A later explicit `w` on that
 `o` confirms rather than undoes it, so the escape mechanism (`noww`→`now`) and
 English protection are untouched. See `core/tests/uw_style.rs`.
 
+After `h`, `th` or `kh`, a final `uow` gives `uơ` (`thuowr`→thuở, `huow`→huơ).
+Another letter turns it into `ươ`, so `thuowng`→thương still works.
+
 Note: `tw`→`tư` is intentionally **not** supported (in both macOS and Windows) —
 a bare consonant+`w` rule would wreck English words like `swift`, `two`, `twin`.
 Type `uw` for a standalone `ư`.
