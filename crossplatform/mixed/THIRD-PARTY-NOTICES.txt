@@ -1,4 +1,7 @@
-JPKeyboard includes data and code from the projects below.
+NovaKey's language data (the "ja" and "vi-mixed" packs) is made from the
+projects below. It is not covered by NovaKey's MIT licence. NovaKey changed all
+of it: the dictionary was converted to a compact binary format, and only word
+lists and statistics were kept from the sentences.
 
 ===============================================================================
 1. Mozc dictionary and connection costs (data/jpk.dict)
@@ -116,46 +119,14 @@ Public Domain Dataです。使用・変更・配布に関しては一切の制�
 商品などに組み込むことも自由に行なってください。
 
 ===============================================================================
-2. Tatoeba sentences (data/jpk.lm, data/jpk.enlm, data/vi/, data/holdout.tsv
-   and the test sets made from it)
+2. Tatoeba sentences (English word list in jpk.dict; jpk.lm; jpk.enlm; vi/)
 ===============================================================================
-The word-pair statistics and the Vietnamese syllable frequencies are
-computed from sentences of the Tatoeba project, https://tatoeba.org,
-licensed under Creative Commons Attribution 2.0 France (CC BY 2.0 FR):
+The English word list and its frequencies, the word-pair statistics and the
+Vietnamese syllable frequencies are computed from sentences by the contributors
+of the Tatoeba project, https://tatoeba.org, licensed under Creative Commons
+Attribution 2.0 France (CC BY 2.0 FR):
 https://creativecommons.org/licenses/by/2.0/fr/
 
-===============================================================================
-3. English word frequencies (data/jpk.dict, data/jpk.enlm)
-===============================================================================
-The English word list and frequencies come from the "en_50k" list of the
-FrequencyWords project by Hermit Dave
-(https://github.com/hermitdave/FrequencyWords), built from OpenSubtitles
-(https://www.opensubtitles.org) subtitle data. The FrequencyWords content
-is licensed under Creative Commons Attribution-ShareAlike 4.0
-(CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/
-
-===============================================================================
-4. windows-rs (linked into jpkeyboard.exe)
-===============================================================================
-Crates windows, windows-core, windows-result, windows-strings,
-windows-targets: Copyright (c) Microsoft Corporation.
-Licensed under the MIT License (or Apache-2.0, at your option):
-
-Permission is hereby granted, free of charge, to any person obtaining a
-copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be included
-in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
-OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+The test sentences in NovaKey's source code (data/holdout.tsv, data/vi/ and
+tests/) come from the same project under the same licence. No one listed here
+endorses NovaKey.

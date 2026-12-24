@@ -17,6 +17,7 @@ mod hook;
 mod hotkey;
 mod keys;
 mod overlay;
+mod packs;
 mod pairs;
 mod sender;
 mod settings;
@@ -72,6 +73,9 @@ const TRAY_RETRY_MS: u32 = 2_000;
 /// success, 0 if the combination could not be registered.
 pub const WM_APP_SETHOTKEY: u32 = 0x0400 + 2; // WM_APP + 2
 
+/// A download got further (see `DOWNLOADED`).
+const WM_APP_PAIR_PROGRESS: u32 = 0x0400 + 4; // WM_APP + 4
+
 /// A pair finished loading (see `LOADED`).
 const WM_APP_PAIR_LOADED: u32 = 0x0400 + 3; // WM_APP + 3
 
@@ -100,8 +104,12 @@ static PAIR_CHOICE: AtomicU32 = AtomicU32::new(0);
 
 /// A finished load on its way to the window thread: which choice it was for,
 /// the pair, and its data or a sentence saying why it can't be used.
-type Loaded = (u32, PairId, Result<ComposePair, String>);
+type Loaded = (u32, PairId, Result<ComposePair, packs::Problem>);
 static LOADED: Mutex<Option<Loaded>> = Mutex::new(None);
+
+/// Percent downloaded for the pair being loaded, or `NO_DOWNLOAD`.
+static DOWNLOADED: AtomicU32 = AtomicU32::new(NO_DOWNLOAD);
+const NO_DOWNLOAD: u32 = u32::MAX;
 
 /// The message window (0 until created). An atomic because the hook thread posts
 /// to it.
@@ -416,6 +424,7 @@ unsafe fn publish_tray(hwnd: HWND, add: bool) -> bool {
         pair: active_pair(),
         on: enabled && allowed,
         hotkey: &hotkey,
+        downloading: downloading(),
         paused_in,
     };
     if add {
@@ -485,6 +494,15 @@ unsafe extern "system" fn wnd_proc(
             let vk = lparam.0 as u32;
             let ok = set_toggle_hotkey(hwnd, mods, vk);
             LRESULT(if ok { 1 } else { 0 })
+        }
+        WM_APP_PAIR_PROGRESS => {
+            if wparam.0 == 1 && downloading().is_some() {
+                let text = "Downloading language data. You can keep typing; NovaKey switches when it is ready.";
+                tray::announce(hwnd, text);
+            }
+            tray_update(hwnd);
+            ui::refresh();
+            LRESULT(0)
         }
         WM_APP_PAIR_LOADED => {
             pair_loaded(hwnd);
@@ -593,9 +611,19 @@ pub(crate) fn active_pair() -> PairId {
     SETTINGS.with(|s| s.borrow().pair)
 }
 
-/// Whether another pair is being loaded.
-pub(crate) fn pair_is_loading() -> bool {
-    LOADING.get().is_some()
+/// The pair whose data is being downloaded, and percent done.
+fn downloading() -> Option<(PairId, u32)> {
+    let percent = DOWNLOADED.load(Ordering::Relaxed);
+    LOADING.get().filter(|_| percent != NO_DOWNLOAD).map(|pair| (pair, percent))
+}
+
+/// What to show while another pair is being loaded.
+pub(crate) fn loading_text() -> Option<String> {
+    let text = match downloading() {
+        Some((_, percent)) => format!("Downloading… {percent}%"),
+        None => "Loading…".into(),
+    };
+    LOADING.get().map(|_| text)
 }
 
 /// The pair the user chose last, whether or not it is in use yet.
@@ -649,6 +677,7 @@ unsafe fn choose_pair(hwnd: HWND, pair: PairId) {
     } else {
         use_pair(hwnd, pair, ActivePair::InPlace(TelexEngine::new()));
     }
+    tray_update(hwnd);
     ui::refresh();
 }
 
@@ -662,7 +691,16 @@ fn spawn_pair_load(hwnd: HWND, choice: u32, pair: PairId) {
         if !is_current() {
             return;
         }
-        let result = pairs::load(pair);
+        let progress = |percent| {
+            let first = DOWNLOADED.swap(percent, Ordering::Relaxed) == NO_DOWNLOAD;
+            unsafe {
+                let first = WPARAM(usize::from(first));
+                let _ = PostMessageW(HWND(hwnd as *mut _), WM_APP_PAIR_PROGRESS, first, LPARAM(0));
+            }
+        };
+        let watch = packs::Watch { progress: &progress, cancelled: &|| !is_current() };
+        let result = pairs::load(pair, &watch);
+        DOWNLOADED.store(NO_DOWNLOAD, Ordering::Relaxed);
         if !is_current() {
             return;
         }
@@ -682,8 +720,12 @@ unsafe fn pair_loaded(hwnd: HWND) {
     match result {
         Ok(data) => use_pair(hwnd, pair, ActivePair::Compose(Box::new(data))),
         Err(problem) => {
-            use_pair(hwnd, PairId::EnVi, ActivePair::InPlace(TelexEngine::new()));
-            notify_pair_problem(pair, &problem);
+            // The active pair stays.
+            LOADING.set(None);
+            tray_update(hwnd);
+            if let packs::Problem::Failed(why) = problem {
+                notify_pair_problem(pair, &why);
+            }
         }
     }
     ui::refresh();

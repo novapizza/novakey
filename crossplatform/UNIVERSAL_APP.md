@@ -48,14 +48,12 @@ now, but these need an answer before the Phase 2 branch is pushed:
 
 1. **Is it fine to publish the JPKeyboard engine source?** If not, keep it in
    a private repo and settle how CI gets it.
-2. **The English word list.** `en_50k` comes from FrequencyWords, whose
-   content is CC BY-SA 4.0 (share-alike). It is built into `jpk.dict` and used
-   for `jpk.enlm`. Either replace it, for example with counts from the
-   Tatoeba English sentences, or ship it as a separate file under its own
-   licence. Measure accuracy before and after replacing it.
-3. **Notices.** The Mozc, IPAdic, Okinawa dictionary and Tatoeba notices in
-   JPKeyboard's `packaging/win/THIRD-PARTY-NOTICES.txt` must ship with the
-   Japanese pack. The data is not covered by NovaKey's MIT licence.
+2. ~~The English word list.~~ Done: the CC BY-SA list is gone. The list is now
+   counted from Tatoeba sentences (CC BY 2.0 FR), like the word models. Accuracy
+   stayed the same.
+3. ~~Notices.~~ Done: every pack holds `NOTICES.txt`, a copy of
+   `mixed/THIRD-PARTY-NOTICES.txt`. The data is not covered by NovaKey's MIT
+   licence.
 
 ## Target layout
 
@@ -171,8 +169,10 @@ hook must handle.
   Don't take the hash from the download server alone.
 - **Install:** download to a temporary folder, check the hash, then move it
   into place. A failed download must leave the current pair working.
-- **Missing or damaged pack:** fall back to EN + VN and tell the user.
-- **Hosting:** the existing R2 bucket, in versioned folders.
+- **Missing pack:** installed when a pair needs it. **Damaged:** installed again,
+  once. If that fails, the active pair stays and the user is told.
+- **Hosting:** the existing R2 bucket, as `packs/<name>-<version>.zip`. A published
+  file never changes: new content needs a new version.
 - `jpk.dict` is not in git and its raw sources are about 250 MB, so CI can't
   build it today. Build packs by hand at first and record the exact inputs.
 
@@ -226,7 +226,8 @@ Phase 1. By hand: Slack, Teams, Chrome, Word, VS Code, Windows Terminal, a
 password field.
 
 ### Phase 4: packs and release
-- [ ] `packs.rs`: download with progress, verify, install, remove.
+- [x] `packs.rs`: download with progress, verify, install when a pair is chosen.
+- [ ] Upload the packs to the download server.
 - [ ] Settings shows each pair's state: Installed, Download (15 MB), Remove.
 - [ ] Ship the notices. Settle the public release decisions above.
 - [ ] Release as a beta first.

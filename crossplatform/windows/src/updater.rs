@@ -60,6 +60,11 @@ pub fn is_newer(current: &str, remote: &str) -> bool {
 
 /// SHA-256 of a file, lowercase hex, via CNG BCrypt (no external crate).
 pub fn sha256_hex(path: &Path) -> Option<String> {
+    sha256_of(&std::fs::read(path).ok()?)
+}
+
+/// SHA-256 of `data`, lowercase hex.
+pub fn sha256_of(data: &[u8]) -> Option<String> {
     use windows::core::w;
     use windows::Win32::Security::Cryptography::{
         BCryptCloseAlgorithmProvider, BCryptCreateHash, BCryptDestroyHash, BCryptFinishHash,
@@ -67,7 +72,6 @@ pub fn sha256_hex(path: &Path) -> Option<String> {
         BCRYPT_OPEN_ALGORITHM_PROVIDER_FLAGS,
     };
 
-    let data = std::fs::read(path).ok()?;
     unsafe {
         let mut alg = BCRYPT_ALG_HANDLE::default();
         if BCryptOpenAlgorithmProvider(
@@ -83,7 +87,7 @@ pub fn sha256_hex(path: &Path) -> Option<String> {
         let mut hash = BCRYPT_HASH_HANDLE::default();
         let mut out = [0u8; 32];
         let ok = BCryptCreateHash(alg, &mut hash, None, None, 0).is_ok()
-            && BCryptHashData(hash, &data, 0).is_ok()
+            && BCryptHashData(hash, data, 0).is_ok()
             && BCryptFinishHash(hash, &mut out, 0).is_ok();
         let _ = BCryptDestroyHash(hash);
         let _ = BCryptCloseAlgorithmProvider(alg, 0);
@@ -150,11 +154,30 @@ fn to_wide(s: &str) -> Vec<u16> {
 
 /// Fetch a whole https URL into a Vec<u8>. Returns None on any failure.
 fn http_get_bytes(url: &str) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    http_get(url, &mut |chunk| {
+        out.extend_from_slice(chunk);
+        true
+    })?;
+    Some(out)
+}
+
+/// Whether a download must be encrypted: always, except from this PC, which is
+/// how packs.rs is tested.
+pub fn needs_encryption(scheme: &str, host: &str) -> bool {
+    scheme != "http" || host != "127.0.0.1"
+}
+
+/// Fetch a URL, handing over each part as it arrives. Returns the HTTP status
+/// once everything did, or None on any failure or when `part` returns false.
+pub fn http_get(url: &str, part: &mut dyn FnMut(&[u8]) -> bool) -> Option<u32> {
     use windows::core::PCWSTR;
     use windows::Win32::Networking::WinHttp::{
         WinHttpCloseHandle, WinHttpConnect, WinHttpCrackUrl, WinHttpOpen, WinHttpOpenRequest,
-        WinHttpQueryDataAvailable, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest,
-        URL_COMPONENTS, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE,
+        WinHttpQueryDataAvailable, WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest,
+        URL_COMPONENTS, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ACCESS_TYPE_NO_PROXY,
+        WINHTTP_FLAG_SECURE, WINHTTP_OPEN_REQUEST_FLAGS, WINHTTP_QUERY_FLAG_NUMBER,
+        WINHTTP_QUERY_STATUS_CODE,
     };
 
     let wide = to_wide(url);
@@ -184,9 +207,12 @@ fn http_get_bytes(url: &str) -> Option<Vec<u8>> {
         .to_vec();
         let path_z: Vec<u16> = path.iter().copied().chain(std::iter::once(0)).collect();
 
+        let scheme = url.split("://").next().unwrap_or("").to_ascii_lowercase();
+        let secure = needs_encryption(&scheme, &String::from_utf16_lossy(&host));
+
         let session = WinHttpOpen(
             PCWSTR(to_wide("NovaKey-Updater/1.0").as_ptr()),
-            WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+            if secure { WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY } else { WINHTTP_ACCESS_TYPE_NO_PROXY },
             PCWSTR::null(),
             PCWSTR::null(),
             0,
@@ -206,7 +232,7 @@ fn http_get_bytes(url: &str) -> Option<Vec<u8>> {
             PCWSTR::null(),
             PCWSTR::null(),
             std::ptr::null_mut(),
-            WINHTTP_FLAG_SECURE,
+            if secure { WINHTTP_FLAG_SECURE } else { WINHTTP_OPEN_REQUEST_FLAGS(0) },
         );
         let cleanup = |r, c, s| {
             let _ = WinHttpCloseHandle(r);
@@ -223,9 +249,17 @@ fn http_get_bytes(url: &str) -> Option<Vec<u8>> {
             cleanup(req, conn, session);
             return None;
         }
-        let mut out = Vec::new();
-        let mut ok = true;
-        loop {
+        let (mut status, mut size) = (0u32, 4u32);
+        let mut ok = WinHttpQueryHeaders(
+            req,
+            WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+            PCWSTR::null(),
+            Some(&mut status as *mut u32 as *mut core::ffi::c_void),
+            &mut size,
+            std::ptr::null_mut(),
+        )
+        .is_ok();
+        while ok {
             let mut avail: u32 = 0;
             if WinHttpQueryDataAvailable(req, &mut avail).is_err() {
                 ok = false;
@@ -247,15 +281,13 @@ fn http_get_bytes(url: &str) -> Option<Vec<u8>> {
                 ok = false;
                 break;
             }
-            buf.truncate(read as usize);
-            out.extend_from_slice(&buf);
+            if read == 0 {
+                break;
+            }
+            ok = part(&buf[..read as usize]);
         }
         cleanup(req, conn, session);
-        if ok {
-            Some(out)
-        } else {
-            None
-        }
+        ok.then_some(status)
     }
 }
 

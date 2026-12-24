@@ -7,7 +7,7 @@ use windows::core::PCWSTR;
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, POINT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::{
-    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY,
+    Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY,
     NOTIFYICONDATAW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -135,6 +135,8 @@ pub struct TrayState<'a> {
     pub on: bool,
     /// The toggle hotkey description, for the tooltip.
     pub hotkey: &'a str,
+    /// Set while the data for a pair is downloaded: its name and percent done.
+    pub downloading: Option<(PairId, u32)>,
     /// Set when the pair is on but paused in this app by the per-app rules.
     pub paused_in: Option<&'a str>,
 }
@@ -159,6 +161,24 @@ pub fn update(hwnd: HWND, state: &TrayState) {
     retire_previous_badge(owned);
 }
 
+/// Show `text` in a notification that goes away by itself.
+pub fn announce(hwnd: HWND, text: &str) {
+    let mut data = NOTIFYICONDATAW {
+        cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+        hWnd: hwnd,
+        uID: TRAY_UID,
+        uFlags: NIF_INFO,
+        ..Default::default()
+    };
+    let last = data.szInfo.len() - 1;
+    for (to, unit) in data.szInfo[..last].iter_mut().zip(text.encode_utf16()) {
+        *to = unit;
+    }
+    unsafe {
+        let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+    }
+}
+
 /// Remove the tray icon (on quit).
 pub fn remove(hwnd: HWND) {
     let data = NOTIFYICONDATAW {
@@ -175,6 +195,9 @@ pub fn remove(hwnd: HWND) {
 
 fn tip_for(state: &TrayState) -> String {
     let hotkey = state.hotkey;
+    if let Some((pair, percent)) = state.downloading {
+        return format!("NovaKey — downloading {}: {percent}%", pair.name());
+    }
     if let Some(app) = state.paused_in {
         return format!("NovaKey — paused in {app} ({hotkey})");
     }

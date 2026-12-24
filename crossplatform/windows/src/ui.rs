@@ -1027,8 +1027,8 @@ unsafe fn key_down(vk: u16) -> bool {
 /// Everything `paint` renders, snapshotted up front.
 struct View {
     pair: PairId,
-    /// Another pair is being loaded.
-    loading: bool,
+    /// What the pair being loaded shows instead of its name.
+    loading: Option<String>,
     enabled: bool,
     fix: bool,
     autostart: bool,
@@ -1229,7 +1229,7 @@ unsafe fn paint(hwnd: HWND) {
     });
     let v = View {
         pair: crate::active_pair(),
-        loading: crate::pair_is_loading(),
+        loading: crate::loading_text(),
         enabled: crate::hook::is_enabled(),
         fix: crate::hook::is_fix_autocomplete(),
         autostart,
@@ -1350,7 +1350,7 @@ unsafe fn paint_content(hdc: HDC, cw: i32, v: &View, f: &Fonts, hits: &mut Vec<(
         SelectObject(hdc, f.body);
         draw_text(hdc, "Languages:", rect(ix, cy, ix + 160, cy + 26), p.text, LEFT);
         let pick = rect(ir - 220, cy, ir, cy + 26);
-        let shown = if v.loading { "Loading…" } else { v.pair.name() };
+        let shown = v.loading.as_deref().unwrap_or(v.pair.name());
         combo(hdc, pick, shown, v.is_down(Region::PairPick), f);
         hits.push((Region::PairPick, pick));
         cy += 36;

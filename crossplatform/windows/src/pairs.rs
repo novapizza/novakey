@@ -16,6 +16,8 @@ use jpk_compose::Composer;
 use jpkcore::{loader, UserDict};
 use novakey_core::TelexEngine;
 
+use crate::packs::{self, Pack, Problem, Watch};
+
 /// The language pairs the user can choose from.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum PairId {
@@ -178,42 +180,49 @@ fn app_dir() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("APPDATA")?).join("NovaKey"))
 }
 
-/// The installed version of a pack: the last folder under `packs\<name>` that
-/// has every file.
-fn find_pack(packs: &Path, name: &str, files: &[&str]) -> Option<PathBuf> {
-    let mut versions: Vec<PathBuf> = fs::read_dir(packs.join(name))
-        .ok()?
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|dir| files.iter().all(|f| dir.join(f).is_file()))
-        .collect();
-    versions.sort();
-    versions.pop()
+/// The packs a pair needs, Japanese first.
+fn needed_packs(pair: PairId) -> Vec<Pack> {
+    match pair {
+        PairId::EnVi => vec![],
+        PairId::EnJa => vec![Pack::pinned(JA_PACK, &JA_FILES)],
+        PairId::ViJa => vec![Pack::pinned(JA_PACK, &JA_FILES), Pack::pinned(VI_PACK, &VI_FILES)],
+    }
 }
 
-/// Load a pair that composes: its engine and what the user taught it. Takes
-/// about half a second, so never call it on the hook or window thread. The
-/// error is a sentence for the user.
-pub fn load(pair: PairId) -> Result<ComposePair, String> {
-    let dir = app_dir().ok_or("The app data folder could not be found.")?;
-    load_from(pair, &dir)
+/// Load a pair that composes: its engine and what the user taught it. Data that
+/// is not installed is downloaded first. Even without that it takes about half a
+/// second, so never call it on the hook or window thread.
+pub fn load(pair: PairId, watch: &Watch) -> Result<ComposePair, Problem> {
+    let dir = app_dir().ok_or_else(|| Problem::Failed("The app data folder could not be found.".into()))?;
+    install_and_load(pair, &dir, &packs::base_url(), watch)
+}
+
+fn install_and_load(pair: PairId, app_dir: &Path, base_url: &str, watch: &Watch) -> Result<ComposePair, Problem> {
+    let (packs, needed) = (app_dir.join("packs"), needed_packs(pair));
+    packs::install_missing(&needed, &packs, base_url, watch)?;
+    let first = match load_from(pair, app_dir) {
+        Ok(ready) => return Ok(ready),
+        Err(why) => why,
+    };
+    // The files are all there but unreadable: get them again, once.
+    let removed = needed.iter().filter(|p| p.remove(&packs)).count();
+    if removed == 0 {
+        return Err(Problem::Failed(first));
+    }
+    packs::install_missing(&needed, &packs, base_url, watch)?;
+    load_from(pair, app_dir).map_err(Problem::Failed)
 }
 
 fn load_from(pair: PairId, app_dir: &Path) -> Result<ComposePair, String> {
     let packs = app_dir.join("packs");
-    let missing = |name: &str| {
-        format!("Its language data is not installed.\n\nExpected in {}", packs.join(name).display())
-    };
-    let ja = find_pack(&packs, JA_PACK, &JA_FILES).ok_or_else(|| missing(JA_PACK))?;
-    let vi = match pair {
-        PairId::ViJa => {
-            Some(find_pack(&packs, VI_PACK, &VI_FILES).ok_or_else(|| missing(VI_PACK))?)
-        }
-        _ => None,
-    };
+    let mut dirs = Vec::new();
+    for pack in needed_packs(pair) {
+        dirs.push(pack.find(&packs).ok_or("Its language data is not installed.")?);
+    }
+    let (ja, vi) = (dirs.first().ok_or("It needs no language data.")?, dirs.get(1));
 
     let damaged = || format!("Its language data is damaged.\n\nFolder: {}", ja.display());
-    let mut engine = loader::load_engine_from(&ja, vi.as_deref()).map_err(|_| damaged())?;
+    let mut engine = loader::load_engine_from(ja, vi.map(PathBuf::as_path)).map_err(|_| damaged())?;
     // The loader goes on without a word model it can't read. Here that means a
     // damaged file, and typing would be much worse for no visible reason.
     if engine.lm.is_none() || engine.en.lm.is_none() || (vi.is_some() && engine.vi.lm.is_none()) {
@@ -271,7 +280,7 @@ pub mod tests {
             let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../mixed/data");
             for (name, files) in [(JA_PACK, JA_FILES), (VI_PACK, VI_FILES)] {
                 for file in files {
-                    let to = self.app_dir().join("packs").join(name).join("1").join(file);
+                    let to = self.pack_dir(name, &files).join(file);
                     fs::create_dir_all(to.parent().unwrap()).unwrap();
                     if fs::copy(data.join(file), to).is_err() {
                         eprintln!("skipped: no {file} in {}", data.display());
@@ -280,6 +289,10 @@ pub mod tests {
                 }
             }
             true
+        }
+
+        fn pack_dir(&self, name: &str, files: &[&str]) -> PathBuf {
+            Pack::pinned(name, files).target(&self.app_dir().join("packs"))
         }
 
         pub fn load(&self, pair: PairId) -> Result<ComposePair, String> {
@@ -355,7 +368,7 @@ pub mod tests {
             (JA_PACK, JA_FILES[2], PairId::EnJa),
             (VI_PACK, VI_FILES[2], PairId::ViJa),
         ] {
-            let path = data.app_dir().join("packs").join(pack).join("1").join(file);
+            let path = data.pack_dir(pack, &[]).join(file);
             let whole = fs::read(&path).unwrap();
             for keep in [0, 4, 100, whole.len() / 3, whole.len() * 9 / 10, whole.len() - 1] {
                 fs::write(&path, &whole[..keep]).unwrap();
@@ -364,6 +377,41 @@ pub mod tests {
             }
             fs::write(&path, whole).unwrap();
         }
+    }
+
+    /// The whole way, with the packs built by packs/build_packs.py.
+    #[test]
+    fn choosing_a_pair_installs_what_it_needs() {
+        let zips = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/packs");
+        if !zips.is_dir() {
+            return eprintln!("skipped: run packs/build_packs.py first");
+        }
+        let server = crate::packs::tests::serve(move |path| match fs::read(zips.join(&path[1..])) {
+            Ok(zip) => (200, zip.len(), zip),
+            Err(_) => (404, 0, vec![]),
+        });
+        let hits = || server.hits.load(std::sync::atomic::Ordering::SeqCst);
+        let watch = Watch { progress: &|_| (), cancelled: &|| false };
+        let data = TempAppData::new("choose");
+        let get = |pair, url: &str| install_and_load(pair, &data.app_dir(), url, &watch);
+
+        let mut en = get(PairId::EnJa, &server.url).ok().unwrap();
+        assert_eq!(typed(&mut en, "ashitanomeetingha10jikaradesu."), "明日のmeetingは10時からです。");
+        assert_eq!(hits(), 1);
+        // The other pair shares the Japanese pack.
+        let mut vi = get(PairId::ViJa, &server.url).ok().unwrap();
+        assert_eq!(typed(&mut vi, "tieengs Vieejt"), "tiếng Việt");
+        assert_eq!(hits(), 2);
+        let nowhere = "http://127.0.0.1:1";
+        assert!(get(PairId::EnJa, nowhere).is_ok(), "installed: no network needed");
+
+        // Damaged files are replaced once.
+        let dict = data.pack_dir(JA_PACK, &[]).join(JA_FILES[0]);
+        fs::write(&dict, "junk").unwrap();
+        assert!(get(PairId::EnJa, &server.url).is_ok());
+        assert_eq!(hits(), 3);
+        fs::write(&dict, "junk").unwrap();
+        assert!(matches!(get(PairId::EnJa, nowhere), Err(Problem::Failed(_))));
     }
 
     #[test]

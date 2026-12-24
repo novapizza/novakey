@@ -137,10 +137,22 @@ Type `uw` for a standalone `ư`.
 
 Choose a pair in the tray menu or Settings: English + Vietnamese (the default),
 English + Japanese, or Vietnamese + Japanese. The Japanese pairs load in the
-background, use about 125 MB, and need language data that is not in git yet.
-Install the copy built in `mixed/data` with `windows/tests/install_packs.ps1`; it
-goes to `%APPDATA%\NovaKey\packs`. Words you pick are remembered in
+background and use about 125 MB of memory. The first time, NovaKey downloads their
+language data (about 14 MB) and switches when it is installed; the active pair
+keeps working meanwhile. The data goes to `%APPDATA%\NovaKey\packs`, with its
+licences in `NOTICES.txt`. Words you pick are remembered in
 `%APPDATA%\NovaKey\user.tsv` and `user-vi.tsv`, on this PC only.
+
+The packs are built by `packs/build_packs.py`. Their versions and SHA-256 hashes
+are in `packs/packs.txt`, which is built into the exe, so nothing else gets
+installed. **The packs are not on the download server yet.** Until they are, test
+with a local one:
+
+```
+python packs/build_packs.py
+python -m http.server 8080 --bind 127.0.0.1 --directory target/packs
+$env:NOVAKEY_PACKS_URL = "http://127.0.0.1:8080"; target\release\novakey.exe
+```
 
 `windows/tests/e2e.ps1` types into its own test windows through the real hook.
 Quit NovaKey before running it.

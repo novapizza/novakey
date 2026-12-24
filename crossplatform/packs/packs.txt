@@ -1,0 +1,3 @@
+# name version bytes sha256, written by build_packs.py --update
+ja 1 14180443 e59fbe36b854b4ee2551bd45ace467001cddda30e5556cc3908110e7c1027c86
+vi-mixed 1 49244 220905e7c70ab40eba7e82377fb78adccd1d06de4909c122c1cbdc6f435fc9f4

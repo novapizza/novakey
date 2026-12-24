@@ -12,7 +12,8 @@ here only.
 | Files | In git | Where they come from |
 |---|---|---|
 | `data/vi/`, `data/en_*.txt`, `data/holdout.tsv` | Yes | Small source files |
-| `data/jpk.dict`, `data/jpk.lm`, `data/jpk.enlm` | No | Built with `jpk build` and `jpk train` |
+| `data/en_words.txt` | Yes | English words counted in Tatoeba sentences by `jpk en-words` |
+| `data/jpk.dict`, `data/jpk.lm`, `data/jpk.enlm` | No | Built with `jpk build`, `jpk train` and `jpk train-en` |
 | `data/raw/` | No | About 250 MB of downloads |
 | `data/reports/` | No | Written by the test tools |
 

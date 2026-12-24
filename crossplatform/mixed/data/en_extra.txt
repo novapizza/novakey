@@ -1,5 +1,7 @@
 # Workplace / tech vocabulary often typed inside Japanese sentences.
-# Added to the English list at a mid-frequency rank if missing.
+# Moved up to a mid-frequency rank in the English list if missing or rarer.
+app
+apps
 deploy
 deployment
 refactor

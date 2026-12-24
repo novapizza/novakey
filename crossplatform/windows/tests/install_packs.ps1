@@ -1,5 +1,6 @@
 ﻿# Install the language data built in mixed/data for the Japanese pairs, where
-# NovaKey looks for it. For development, until NovaKey downloads its own packs.
+# NovaKey looks for it. For development only: while this copy is there, NovaKey
+# does not download the packs. Delete the `local` folders to get them again.
 param([string]$AppData = $env:APPDATA)
 $ErrorActionPreference = "Stop"
 $data = Join-Path $PSScriptRoot "..\..\mixed\data"

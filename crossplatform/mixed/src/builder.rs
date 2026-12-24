@@ -15,7 +15,63 @@ struct Row {
     surface: String,
 }
 
-pub fn build(raw: &Path, english_extra: Option<&Path>, english_block: Option<&Path>) -> io::Result<Dict> {
+/// How many words the English list keeps.
+const EN_WORDS: usize = 50_000;
+/// Workplace words rank at least this high (see `build`).
+const EN_EXTRA_RANK: usize = 3000;
+
+/// The English word list with counts, most frequent first, from plain sentences
+/// (Tatoeba format or one per line). Contractions count as their parts, and
+/// names, which are all over example sentences, count for less.
+pub fn english_words(sentences: &str) -> Vec<(String, u32)> {
+    #[derive(Default)]
+    struct Count {
+        all: u32,
+        inside: u32,
+        capital: u32,
+    }
+    let mut counts: HashMap<String, Count> = HashMap::new();
+    for line in sentences.lines() {
+        for (i, raw) in line.rsplit('\t').next().unwrap_or("").split_whitespace().enumerate() {
+            let word = raw.trim_matches(|c: char| !c.is_ascii_alphabetic());
+            let parts: Vec<&str> = word.split(['\'', '\u{2019}']).collect();
+            let whole = parts.len() == 1;
+            for part in parts {
+                if part.is_empty() || !part.bytes().all(|b| b.is_ascii_alphabetic()) {
+                    continue;
+                }
+                let count = counts.entry(part.to_ascii_lowercase()).or_default();
+                count.all += 1;
+                if whole && i > 0 {
+                    count.inside += 1;
+                    count.capital += u32::from(part.as_bytes()[0].is_ascii_uppercase());
+                }
+            }
+        }
+    }
+    let mut words: Vec<(String, u32)> = counts
+        .into_iter()
+        .filter(|(w, c)| c.all >= 2 && (w.len() >= 2 || w == "a" || w == "i"))
+        .map(|(w, c)| {
+            let name = w != "i" && c.inside >= 3 && c.capital * 10 > c.inside * 9;
+            (w, if name { (c.all / 20).max(1) } else { c.all })
+        })
+        .collect();
+    words.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    words.truncate(EN_WORDS);
+    words
+}
+
+/// The words of a list file, without comments and counts.
+fn list_words(text: &str) -> impl Iterator<Item = String> + '_ {
+    text.lines()
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| l.split_whitespace().next())
+        .map(str::to_ascii_lowercase)
+}
+
+/// `raw`: Mozc's files. `english`: the list from `english_words`.
+pub fn build(raw: &Path, english: &Path, english_extra: Option<&Path>, english_block: Option<&Path>) -> io::Result<Dict> {
     // 1. Mozc dictionary rows: reading \t lid \t rid \t cost \t surface
     let mut text_rows: Vec<(String, u16, u16, i16, String)> = Vec::new();
     for i in 0..10 {
@@ -160,46 +216,29 @@ pub fn build(raw: &Path, english_extra: Option<&Path>, english_block: Option<&Pa
         return Err(io::Error::new(io::ErrorKind::InvalidData, "short connection matrix"));
     }
 
-    // 6. English words by frequency rank. Extra words (tech vocabulary) are
-    //    inserted at a fixed mid rank when missing.
+    // 6. English words by frequency rank. Extra words (tech vocabulary) get a
+    //    fixed mid rank when they are missing or rarer: "demo" is rare in example
+    //    sentences.
     //    One-letter words are dropped except "a" and "i". Words in the
     //    blocklist (glued web typos such as "inthe") are dropped.
     let mut en_words: Vec<String> = Vec::new();
     let mut seen = HashSet::new();
     if let Some(p) = english_block {
-        if let Ok(t) = fs::read_to_string(p) {
-            for line in t.lines() {
-                let w = line.trim().to_ascii_lowercase();
-                if !w.is_empty() && !w.starts_with('#') {
-                    seen.insert(w);
-                }
-            }
+        seen.extend(list_words(&fs::read_to_string(p)?));
+    }
+    let extra: Vec<String> = match english_extra {
+        Some(p) => list_words(&fs::read_to_string(p)?).collect(),
+        None => Vec::new(),
+    };
+    for w in list_words(&fs::read_to_string(english)?) {
+        let rare = en_words.len() >= EN_EXTRA_RANK && extra.contains(&w);
+        if !rare && seen.insert(w.clone()) {
+            en_words.push(w);
         }
     }
-    let en_text = fs::read_to_string(raw.join("en_50k.txt"))?;
-    for line in en_text.lines() {
-        let w = line.split_whitespace().next().unwrap_or("");
-        let len_ok = w.len() >= 2 || w == "a" || w == "i";
-        if len_ok && w.bytes().all(|b| b.is_ascii_lowercase()) && seen.insert(w.to_string()) {
-            en_words.push(w.to_string());
-        }
-    }
-    if let Some(p) = english_extra {
-        if let Ok(t) = fs::read_to_string(p) {
-            let mut extra = Vec::new();
-            for line in t.lines() {
-                let w = line.trim().to_ascii_lowercase();
-                if w.is_empty() || w.starts_with('#') {
-                    continue;
-                }
-                if seen.insert(w.clone()) {
-                    extra.push(w);
-                }
-            }
-            let at = en_words.len().min(3000);
-            en_words.splice(at..at, extra);
-        }
-    }
+    let at = en_words.len().min(EN_EXTRA_RANK);
+    let extra: Vec<String> = extra.into_iter().filter(|w| seen.insert(w.clone())).collect();
+    en_words.splice(at..at, extra);
 
     Ok(Dict::from_parts(
         alphabet,

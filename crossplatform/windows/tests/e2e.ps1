@@ -64,14 +64,22 @@ function Get-Memory { $app.Refresh(); [math]::Round($app.PrivateMemorySize64 / 1
 
 $temp = Join-Path $env:TEMP "novakey-e2e-$PID"
 $settings = Join-Path $temp "NovaKey\settings.json"
-$app = $null; $form = $null
+$app = $null; $form = $null; $web = $null
 try {
-    [void](& (Join-Path $PSScriptRoot "install_packs.ps1") -AppData $temp)
+    # The exe under test installs its language data itself, from this PC.
+    $zips = Join-Path $PSScriptRoot "..\..\target\packs"
+    if (-not (Test-Path (Join-Path $zips "*.zip"))) { throw "run python packs/build_packs.py first" }
+    $port = Get-Random -Minimum 20000 -Maximum 60000
+    $web = Start-Process python -ArgumentList "-m", "http.server", $port, "--bind", "127.0.0.1" -WorkingDirectory $zips -WindowStyle Hidden -PassThru
+    [void](New-Item -ItemType Directory -Force (Split-Path $settings))
     # A recent update check, or the exe under test would update itself.
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
     Set-Content $settings "{ `"enabled`": true, `"lastUpdateCheck`": $now, `"pair`": 0 }"
     $real = $env:APPDATA
-    try { $env:APPDATA = $temp; $app = Start-Process $Exe -PassThru } finally { $env:APPDATA = $real }
+    try {
+        $env:APPDATA = $temp; $env:NOVAKEY_PACKS_URL = "http://127.0.0.1:$port"
+        $app = Start-Process $Exe -PassThru
+    } finally { $env:APPDATA = $real; $env:NOVAKEY_PACKS_URL = $null }
     Pump 1500
     $main = [W]::FindWindow("NovaKeyMessageWindow", "NovaKey")
     if ($main -eq [IntPtr]::Zero) { throw "novakey.exe did not start" }
@@ -87,7 +95,10 @@ try {
     Run "off and on" @("^ ", "aa", "^ ", "aa") "aaâ"
 
     "--- English + Japanese"
+    $packs = Join-Path $temp "NovaKey\packs"
+    Check "not installed" "packs folder: $(Test-Path $packs)" (-not (Test-Path $packs))
     Set-Pair $EnJa
+    Check "installs" "ja\1" (Test-Path (Join-Path $packs "ja\1\NOTICES.txt"))
     Run "mixed" @("ashitanomeetingha10jikaradesu.", "{ENTER}") "明日のmeetingは10時からです。`r`n"
     Run "english" @("Can you review my PR? Thanks!", "{ENTER}") "Can you review my PR? Thanks!`r`n"
     Run "mixed2" @("konoissuehaashitamadenifixshimasu. Thanks!", "{ENTER}") "このissueは明日までにfixします。Thanks!`r`n"
@@ -154,6 +165,7 @@ try {
         [void][W]::PostMessage([W]::FindWindow("NovaKeyMessageWindow", "NovaKey"), 0x0111, [IntPtr]5, [IntPtr]::Zero)
         if (-not $app.WaitForExit(5000)) { $app.Kill(); $script:failed++; "FAIL: novakey.exe did not quit" }
     }
+    if ($web -and -not $web.HasExited) { $web.Kill(); $web.WaitForExit() }
     if (Test-Path $temp) { Remove-Item -Recurse -Force $temp }
 }
 if ($script:failed) { "$($script:failed) FAILED"; exit 1 }
