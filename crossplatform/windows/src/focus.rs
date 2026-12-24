@@ -71,6 +71,7 @@ pub fn unwatch() {
             let _ = UnhookWinEvent(hook);
         }
     }
+    begin_check(); // an event still being looked up must not set the flag later
     PASSWORD_FOCUS.store(false, Ordering::Relaxed);
 }
 
@@ -111,9 +112,18 @@ unsafe fn protected(acc: &IAccessible, child: &VARIANT) -> bool {
 /// focus event: there is none for a field focused before we watched, and a
 /// browser may not send any until something asks about its content.
 pub fn check_now() -> bool {
-    begin_check();
-    let password = unsafe { focused_is_password() }.unwrap_or(false);
+    let before = CHECKS.get();
+    let password = unsafe { focused_is_password() } == Some(true);
+    if before != CHECKS.get() {
+        // A focus event was handled while we asked. It may be about a newer field,
+        // or only about the window around this one, so a yes from either counts.
+        // Ours is not stored: if it is out of date, the next check is not.
+        return password || in_password_field();
+    }
     if password {
+        // Only a definite yes outranks a focus event still being looked up. "No"
+        // or no answer must not make it drop a yes of its own.
+        begin_check();
         PASSWORD_FOCUS.store(true, Ordering::Relaxed);
     }
     password
