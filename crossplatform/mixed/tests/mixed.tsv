@@ -1,0 +1,41 @@
+# input<TAB>expected
+# Mixed Japanese/English typed as one stream, no mode switching.
+ashitanomeetingha10jikaradesu	明日のmeetingは10時からです
+konopullrequestworeviewshitekudasai	このpull requestをreviewしてください
+deploynomaenitestwozenbuhashirasete	deployの前にtestを全部走らせて
+APInoresponsegaosoidesu	APIのresponseが遅いです
+kyouharemotedeshigotoshimasu	今日はremoteで仕事します
+sorehagoodideadane	それはgood ideaだね
+GitHubnoissuewoclosesuru	GitHubのissueをcloseする
+kinounobugwofixshimashita	昨日のbugをfixしました
+watashihacoffeegasukidesu	私はcoffeeが好きです
+konoprojectnodeadlinehaitsudesuka	このprojectのdeadlineはいつですか
+slackdemessagewookurimasu	slackでmessageを送ります
+emailwokakunowasureta	emailを書くの忘れた
+kaiginoagendawosharesimasu	会議のagendaをshareします
+iPhonewokaimashita	iPhoneを買いました
+AWSnocostwosagetai	AWSのcostを下げたい
+kono codeha clean desu	このcodeはcleanです
+machine learningnomodelwotrainshiteimasu	machine learningのmodelをtrainしています
+sono file wo download shitekudasai	そのfileをdownloadしてください
+onlinedekaigiwoshimasu	onlineで会議をします
+konotablenodatawoupdatesuru	このtableのdataをupdateする
+konomailwookutte	このmailを送って
+userga loginshitaatoni errorga deru	userがloginした後にerrorが出る
+kono feature ha mada release shiteimasen	このfeatureはまだreleaseしていません
+kareha very kind desu	彼はvery kindです
+designnofeedbackwomoraimashita	designのfeedbackをもらいました
+serverga downshiteimasu	serverがdownしています
+# Pure Japanese (must not regress)
+watashinonamaehatanakadesu	私の名前は田中です
+toukyouniikimasu	東京に行きます
+kyouhaiitenkidesune	今日はいい天気ですね
+nihongonobenkyouwoshiteimasu	日本語の勉強をしています
+osakewonomimasu	お酒を飲みます
+tamenitestwokaku	ためにtestを書く
+shinkansendeoosakaniiku	新幹線で大阪に行く
+mi-thinguniokuremasu	ミーティングに遅れます
+konnichiha	こんにちは
+arigatougozaimasu	ありがとうございます
+yoroshikuonegaishimasu	よろしくお願いします
+kaishanikaerimasu	会社に帰ります

@@ -1,0 +1,13 @@
+[package]
+name = "jpkeyboard"
+version = "0.1.0"
+edition = "2021"
+description = "Fast mixed Japanese/English romaji conversion engine"
+
+[lib]
+name = "jpkcore"
+path = "src/lib.rs"
+
+[[bin]]
+name = "jpk"
+path = "src/bin/jpk.rs"

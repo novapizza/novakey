@@ -1,0 +1,8 @@
+# Built packs and their raw sources (see README.md).
+/data/raw
+/data/reports
+/data/jpk.dict
+/data/jpk.lm
+/data/jpk.enlm
+/data/user.tsv
+/data/demo_user.tsv

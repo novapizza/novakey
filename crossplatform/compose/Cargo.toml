@@ -1,0 +1,8 @@
+[package]
+name = "jpk-compose"
+version = "0.1.0"
+edition = "2021"
+description = "Composition state machine for JPKeyboard: key events -> overlay view + commit actions (no OS code)"
+
+[dependencies]
+jpkeyboard = { path = "../mixed" }

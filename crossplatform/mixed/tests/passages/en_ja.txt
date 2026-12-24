@@ -1,0 +1,68 @@
+# English + Japanese passage, one sentence per line, "@" between paragraphs.
+# {romaji|expected Japanese}   everything else is typed and expected as written
+# Typed in ASCII: " - " for a dash, [ ] for 「」.
+The morning train into {shinjukueki|新宿駅} (Shinjuku Station) was already packed by 7:45 AM, a familiar {man'indensha|満員電車} (man'in densha) experience that never truly gets easier, no matter how many years you live in {toukyou|東京}.
+Kenji stood near the sliding doors, gripping the overhead strap - {tsurikawa|つり革} - with one hand while balancing his {no-topasokon|ノートパソコン} (laptop) bag against his knees.
+Outside the glass, the skyline blurred into a streak of concrete, neon signs still flickering off from the night before, and the pale {fuyunosora|冬の空} (winter sky) of December.
+He had a major {purezente-shon|プレゼンテーション} (presentation) scheduled for ten o'clock, and his mind was racing through every single {suraido|スライド} (slide) he had stayed up until {shinnya2ji|深夜2時} (2:00 AM) to polish.
+@
+Working at a {guro-barukigyou|グローバル企業} (global company) in the heart of {shibuya|渋谷} meant living in a constant state of linguistic code-switching.
+One minute he was drafting a formal {keigo|敬語} (keigo) email to a traditional {kuraianto|クライアント} in {oosaka|大阪}, carefully choosing phrases like {itsumotaihennosewaninatteorimasu|いつも大変お世話になっております} and {nanitozoyoroshikuonegaimoushiagemasu|何卒よろしくお願い申し上げます}; the next minute he was jumping onto a Slack huddle with engineers in San Francisco, debating API latency, edge cases, and deployment pipelines.
+Sometimes his brain felt like a browser with forty tabs open, half in {eigo|英語} and half in {nihongo|日本語}, and occasionally the wrong language spilled out at the worst possible moment.
+Just yesterday, he had accidentally said "{otsukaresamadesu|お疲れ様です}" to his American manager at the end of a Zoom call, followed by an awkward laugh and a quick translation: "Uh, good work today, see you tomorrow."
+@
+When the train finally hissed to a stop and the doors slid open, Kenji flowed out with the {gunshuu|群衆} (crowd) onto the platform.
+The station was a labyrinth of yellow tactile paving - {tenjiburokku|点字ブロック} - escalators humming in unison, and automated announcements echoing from the ceiling: [{mamonaku,nibansenni,yamanotesen,uchimawari,shibuya/shinagawahoumennyukigamairimasu.|まもなく、二番線に、山手線、内回り、渋谷・品川方面行きが参ります。}]
+He navigated the {nishiguchi|西口} (West Exit) almost on autopilot, dodging a group of tourists staring up at the massive {annaiban|案内板} (information boards) with expressions of awe and mild confusion.
+Stepping out into the crisp morning air, he pulled his scarf tighter around his neck and headed toward his favorite {konbini|コンビニ} (convenience store) for a hot {kanko-hi-|缶コーヒー} (canned coffee) and a {shakeonigiri|鮭おにぎり} (salmon rice ball).
+@
+Inside the {sebun-irebun|セブン-イレブン}, the warm fluorescent light and the smell of freshly brewed coffee and {oden|おでん} (oden) simmering by the register felt like a tiny sanctuary.
+He grabbed a black coffee from the heated shelf - {attaka~i|あったか〜い} - and tapped his Suica card at the {serufureji|セルフレジ} (self-checkout).
+"{arigatougozaimasu|ありがとうございます}," the machine chimed politely.
+Stepping back onto the sidewalk, he cracked open the tab and took a slow sip.
+The bitter warmth immediately cleared the remaining fog from his head.
+Ahead of him, the glass towers of {nishishinjuku|西新宿} (Nishi-Shinjuku) caught the early sunlight, reflecting sharp geometric patterns onto the pavement below.
+@
+By 8:30 AM, Kenji had badged into the twenty-fourth floor of his office building.
+The open-plan workspace was mostly quiet, save for the soft clatter of mechanical keyboards - {kachikachi|カチカチ} - and the distant hum of the espresso machine in the {rifuresshusupe-su|リフレッシュスペース} (break area).
+He set his bag down at his desk, plugged his laptop into the ultrawide monitor, and opened his notes for the morning's {mi-thingu|ミーティング}.
+The project, codenamed "Project {niji|虹} (Niji)," was a cross-border localization platform designed to help software teams manage bilingual documentation without losing cultural nuance.
+It was an ambitious undertaking, especially because direct translation almost always fails when you move between English and Japanese.
+A simple English button labeled "Submit" might become {soushin|送信}, {teishutsu|提出}, or {kakutei|確定} depending on the context, and getting that wrong could make an entire interface feel robotic or untrustworthy.
+@
+At 9:15 AM, his colleague Aoi walked over carrying two paper cups of {maccharate|抹茶ラテ} (matcha latte).
+"{ohayou,kenjisan|おはよう、ケンジさん}," she said, setting one cup next to his mousepad.
+"You look like you survived another late-night {debaggu|デバッグ} (debugging) session."
+@
+"Thanks, Aoi. {hontounitasukaru|本当に助かる}," Kenji replied, taking a grateful sip.
+"I was tweaking the typography demo.
+The line-height between Kanji characters and Latin letters still looked slightly off on high-DPI displays, so I adjusted the CSS fallback stack.
+{kondokosokanpekinahazu|今度こそ完璧なはず} - this time it should be perfect."
+@
+Aoi leaned over to inspect the screen, her eyes scanning the layout with the sharp focus of a senior UX {dezaina-|デザイナー}.
+"{iine!|いいね！} The spacing looks way cleaner now.
+Also, just a heads-up: Tanaka-san from {eigyoubu|営業部} (Sales) is joining the call, and he's going to ask about the Q1 {ro-domappu|ロードマップ} (roadmap) and whether we can support vertical text - {tategaki|縦書き} - for the publishing clients."
+@
+Kenji groaned softly.
+"{tategaki|縦書き} in a responsive web app is always a rabbit hole, especially when you mix in half-width numbers and English acronyms.
+But okay, I'll prepare a quick answer so we don't get caught off guard.
+{jizennioshietekuretearigatou.|事前に教えてくれてありがとう。}"
+@
+Ten o'clock arrived faster than expected.
+The glass-walled {kaigishitsu|会議室} (conference room) filled up with five team members in person and four more glowing on the wall-mounted screen from London and Seattle.
+Kenji connected his HDMI cable, took a steady breath, and began.
+"Good morning everyone, and {minasama,honjitsuhaojikannitadakiarigatougozaimasu|皆様、本日はお時間いただきありがとうございます}.
+Today we're walking through the beta release of Project Niji, focusing on real-time bilingual rendering and seamless input switching."
+@
+For the next forty minutes, he moved effortlessly between both languages, demonstrating how the engine handled {kanjihenkan|漢字変換} (Kanji conversion), Katakana loanwords like {pafo-mansu|パフォーマンス} and {infurasutorakucha|インフラストラクチャ}, and complex English technical jargon without dropping a single frame.
+When Tanaka-san raised his hand and asked about vertical layouts - [{shuppangyoukainookyakusamakaraha,yaharitategakinoni-zugatakainodesuga,taiounomedohatatteimasuka?|出版業界のお客様からは、やはり縦書きのニーズが高いのですが、対応の目処は立っていますか？}] - Kenji didn't miss a beat.
+He switched to a hidden appendix slide, walked through the CSS `writing-mode: vertical-rl` prototype, and outlined a realistic Phase 2 timeline.
+Tanaka-san nodded slowly, clearly impressed.
+[{naruhodo,sokomadekentousareteirunaraanshinshimashita.|なるほど、そこまで検討されているなら安心しました。}]
+@
+When the meeting wrapped up just before eleven, the relief in the room was palpable.
+A few teammates gave quiet thumbs-up, and the London lead dropped a emoji into the chat with the message: "Super clear demo, Kenji! Great bridge between both teams."
+As everyone filed out to grab an early {ranchi|ランチ}, Kenji stayed behind for a moment to pack up his cables.
+Looking out the floor-to-ceiling window at the sprawling cityscape of {toukyou|東京} stretching all the way toward {fujisan|富士山} (Mount Fuji) faint on the horizon, he felt a quiet sense of satisfaction.
+Living between two languages wasn't always effortless, and the mental switching cost was real - {demo,sonoaidawotsunagushunkankosoga,konoshigotonodaigominandayona|でも、その間をつなぐ瞬間こそが、この仕事の醍醐味なんだよな}.
+With a smile, he slung his bag over his shoulder and headed out to find some good {ra-men|ラーメン} for lunch.

@@ -1,0 +1,71 @@
+# Scripted learning check (run: jpk learn-test). Starts from an empty user dictionary.
+#   pick<TAB>input<TAB>typed span<TAB>surface
+#   expect<TAB>input<TAB>expected output
+
+# 1. Mixed-mode default (no learning needed any more) + no leak into Japanese.
+expect	kaiginoagendawosharesimasu	会議のagendaをshareします
+expect	osharedesune	おしゃれですね
+
+# 2. Personal default for an ambiguous reading.
+pick	kinounobugwofixshimashita	kinou	昨日
+expect	kinounobugwofixshimashita	昨日のbugをfixしました
+expect	kinouhatenkigayokatta	昨日は天気が良かった
+
+# 3. Kanji over hiragana default.
+pick	yoroshikuonegaishimasu	yoroshikuonegaishimasu	よろしくお願いします
+expect	yoroshikuonegaishimasu	よろしくお願いします
+
+# 4. New word not in any dictionary (product / jargon), typed as romaji.
+pick	creafonopipelinewoupdateshita	creafo	CreaFo
+expect	creafonopipelinewoupdateshita	CreaFoのpipelineをupdateした
+expect	creafoderelease	CreaFoでrelease
+
+# 5. Katakana preferred over the English spelling.
+pick	meetingnijunbi	meeting	ミーティング
+expect	meetingnijunbi	ミーティングに準備
+
+# 6. Fix a plain-Japanese default with one pick.
+expect	kitekudasai	きてください
+pick	kitekudasai	kite	来て
+expect	kitekudasai	来てください
+expect	hayakukitekudasai	早く来てください
+
+# 7. Flip a short word to English. It holds only after the same word.
+expect	designtocodewoshimasu	designとcodeをします
+expect	soreha up to you desu	それはupとyouです
+flip	soreha up to you desu	to
+expect	soreha up to you desu	それはup to youです
+expect	kimiha up to date desu	君はup to dateです
+expect	designtocodewoshimasu	designとcodeをします
+expect	slack to email de renrakushimasu	slackとemailで連絡します
+expect	kimitoikimasu	君と行きます
+expect	tomodachitoasobu	友達と遊ぶ
+
+# 8. Flip it back: the earlier pick is dropped, nothing new is stored.
+flip	soreha up to you desu	to
+expect	soreha up to you desu	それはupとyouです
+
+# 9. A spaced "no" that should be の after API; "no problem" is untouched.
+expect	API no response ga osoidesu	API no responseが遅いです
+flip	API no response ga osoidesu	no
+expect	API no response ga osoidesu	APIのresponseが遅いです
+expect	soreha no problem desu	それはno problemです
+expect	watashiha no idea desu	私はno ideaです
+
+# 10. Flip a longer word: learned everywhere, like any pick.
+expect	sonoideahaiidesu	そのイデアはいいです
+flip	sonoideahaiidesu	idea
+expect	sonoideahaiidesu	そのideaはいいです
+expect	konoideagasuki	このideaが好き
+
+# 11. A Japanese word typed at the start, flipped to English and back.
+flip	sorosorogotobedshimasu	go
+expect	sorosorogotobedshimasu	そろそろgo to bedします
+expect	gohanwotaberu	ご飯を食べる
+
+# 12. One flip brings the rest of an English phrase with it (の尾根 -> no one).
+expect	todayisagooddaytospeakaboutnooneintheclass	today is a good dayとspeak aboutの尾根in the class
+flip	todayisagooddaytospeakaboutnooneintheclass	no
+flip	todayisagooddaytospeakaboutnooneintheclass	to
+expect	todayisagooddaytospeakaboutnooneintheclass	today is a good day to speak about no one in the class
+expect	kyounoonegai	今日のお願い

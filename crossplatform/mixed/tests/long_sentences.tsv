@@ -1,0 +1,14 @@
+# id<TAB>input_nospace<TAB>input_spaced<TAB>expected<TAB>english_phrases(|-separated)<TAB>traps
+# Long mixed sentences, Japanese mainly, English phrases full of short words that are also valid romaji.
+# input_nospace = one stream; input_spaced = spaces at the Japanese/English boundaries and between English words.
+0	todayisagooddaytospeakaboutnooneintheclass	today is a good day to speak about no one in the class	today is a good day to speak about no one in the class	today is a good day to speak about no one in the class	a, to, no, one, in (user's example)
+1	ashitanomeetingdeanewplannitsuitehanasuyoteidesu	ashitano meeting de a new plan nitsuite hanasuyoteidesu	明日のmeetingでa new planについて話す予定です	meeting|a new plan	a, new
+2	konoclassnihanoonegakonakattanodesenseihasaddeshita	konoclassniha no one gakonakattanodesenseiha sad deshita	このclassにはno oneが来なかったので先生はsadでした	class|no one|sad	no, one
+3	watashihainthemorningnicoffeewoippainomimasu	watashiha in the morning ni coffee woippainomimasu	私はin the morningにcoffeeを一杯飲みます	in the morning|coffee	in, the
+4	karehailoveyoutoittekarakaerimashita	kareha I love you toittekarakaerimashita	彼はI love youと言ってから帰りました	I love you	I, you
+5	shuumatsunimyfriendstoamoviewominiikimashita	shuumatsuni my friends to a movie wominiikimashita	週末にmy friendsとa movieを見に行きました	my friends|a movie	to, a, mi
+6	konoissuehanotabigdealnanodeatodefixshimasu	konoissueha not a big deal nanodeatode fix shimasu	このissueはnot a big dealなので後でfixします	issue|not a big deal|fix	no, a
+7	tobehonestsonoideahagooddatoomoimasu	to be honest sonoideaha good datoomoimasu	to be honestそのideaはgoodだと思います	to be honest|idea|good	to, be, so
+8	buchounionemoretimetoiwaretanodemouichidopresentationwoshimasu	buchouni one more time toiwaretanodemouichido presentation woshimasu	部長にone more timeと言われたのでもう一度presentationをします	one more time|presentation	one, more, time
+9	toukyounihaalotofpeoplegairunodeitsumokondeimasu	toukyouniha a lot of people gairunodeitsumokondeimasu	東京にはa lot of peopleがいるのでいつも混んでいます	a lot of people	a, of
+10	kyouhanooneintheclassgashukudaiwoshinakatta	kyouha no one in the class gashukudaiwoshinakatta	今日はno one in the classが宿題をしなかった	no one in the class	no, one, in

@@ -1,0 +1,44 @@
+# Vietnamese work chat with Japanese terms, for the VN + JP pair.
+# One sentence per line. Japanese is written [romaji=expected output]; the
+# expected output is what the engine gives for that term on its own, so the
+# set tests the language decision, not kanji choice.
+# Written by Claude; NEEDS REVIEW by a native Vietnamese speaker who works in
+# Japanese (wording, and whether these terms would be typed this way).
+# tests/vi_make_mixed.py turns this into tests/vi/mixed_telex.tsv and
+# tests/vi/mixed_plain.tsv.
+Hôm nay tôi có [kaigi=会議] lúc 3 giờ.
+Anh gửi [shiryou=資料] cho em nhé.
+Em đã [kakunin=確認] rồi ạ.
+Ngày mai phải [teishutsu=提出] báo cáo.
+Chị ơi, [mitsumori=見積もり] xong chưa?
+[nouki=納期] là thứ sáu tuần sau.
+Tối nay em phải [zangyou=残業].
+Không sao, [daijoubu=大丈夫] mà.
+[shiyousho=仕様書] có thay đổi không anh?
+Em sẽ [shuusei=修正] lại trong hôm nay.
+Tuần sau sếp đi [honsha=本社].
+Mình đi [shinkansen=新幹線] cho nhanh.
+[tanakasan=田中さん] nói là [raishuu=来週] họp.
+Trưa nay ăn [sushi=寿司] không?
+Em mua [bentou=弁当] rồi.
+Họp [shuuryou=終了] lúc mấy giờ?
+Nghỉ [kyuukei=休憩] mười phút nhé.
+Em mới vào [kaisha=会社] được hai tháng.
+[senpai=先輩] dạy em cách làm [tesuto=テスト].
+Em xin lỗi, [moushiwakearimasen=申し訳ありません].
+[hikitsugi=引き継ぎ] xong thì báo anh nhé.
+Cảm ơn anh, [arigatougozaimasu=ありがとうございます].
+[shachou=社長] muốn xem [shiryou=資料] trước [kaigi=会議].
+Lần sau nhớ [kakunin=確認] trước khi gửi.
+Cuối tháng có nhiều [zangyou=残業] quá.
+Anh ấy là [senpai=先輩] của em ở [kaisha=会社] cũ.
+Em đặt [bentou=弁当] cho cả nhóm rồi.
+Mai em nghỉ, [hikitsugi=引き継ぎ] đã gửi cho chị rồi.
+[yoroshikuonegaishimasu=よろしくお願いします], em là người mới.
+Xong việc thì nói [otsukaresamadesu=お疲れ様です] rồi về.
+Em đang sửa engine của [shisutemu=システム] cũ.
+Anh kiểm tra remote server giúp em nhé.
+Machine này chạy chậm quá.
+Em gửi update cho [buchou=部長] rồi.
+Em chưa có token để vào [shisutemu=システム].
+Chị đổi domain cho trang web chưa?
