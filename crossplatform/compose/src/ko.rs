@@ -328,6 +328,11 @@ mod tests {
             ("rkatkgkqslek zzz|", "감사합니다 ㅋㅋㅋ\n"),
             ("it's so good, don't", "it's so good, don't"),
             ("PR ", "PR "),
+            ("co-founder ", "co-founder "),
+            ("Mapo-gu, ", "Mapo-gu, "),
+            ("follow-updmf ", "follow-up을 "),
+            ("dnjf-rma ghldml", "월-금 회의"),
+            ("so-to ckrk ", "내-새 차가 "),
             ("A2 Asms", "A2 A는"),
             ("so to ckrk ", "내 새 차가 "),
         ]);

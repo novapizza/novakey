@@ -66,6 +66,8 @@ pub struct Params {
     pub idle_shift: f32,
     /// Korean right next to ' _ @ and the like, or to a dot (main.rs).
     pub glued: [f32; 2],
+    /// The other language after a hyphen: co-founder, Mapo-gu.
+    pub hyphen: f32,
     /// What a pick by the user is worth.
     pub learned: f32,
     /// A unit right after a number: 500g, 3pm.
@@ -85,6 +87,7 @@ impl Default for Params {
             capitals: [2.0, 1.5, 7.0],
             idle_shift: 6.0,
             glued: [14.0, 5.0],
+            hyphen: 7.0,
             learned: 9.0,
             unit: 1.5,
             letter: 6.0,
@@ -181,11 +184,15 @@ impl Korean {
                 }
             });
             let small_before = small;
+            let hyphen = i > 0 && &keys[runs[i - 1].1..start] == "-";
             small = lock.is_none() && self.words.is_small(&keys[start..end].to_ascii_lowercase());
             for (c, slot) in now.iter_mut().enumerate() {
                 // `p` was such a word itself, after no English, and now comes Korean.
                 let lone = |p: usize| p == 1 && c != 1 && small_before && best[i - 1][1].2 != 1;
-                let next = |p: usize| self.params.next[p + 1][c] + match small && c == 1 {
+                // An ending is Korean, so only its start counts.
+                let changes = |p: usize| hyphen && (p == 1 && c == 0 || p == 0 && c != 0);
+                let apart = |p: usize| if changes(p) { self.params.hyphen } else { 0.0 };
+                let next = |p: usize| self.params.next[p + 1][c] + apart(p) + match small && c == 1 {
                     _ if lone(p) => self.params.small,
                     true if p == 1 => self.params.small_chain,
                     true => self.params.small,
