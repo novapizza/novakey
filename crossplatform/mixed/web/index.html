@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JPKeyboard Demo</title>
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --panel: #ffffff;
+    --ink: #1d1d1f;
+    --muted: #6b6b70;
+    --line: #e3e1dc;
+    --accent: #2f5bd3;
+    --unsure-bg: #fff3d6;
+    --unsure-line: #d99a00;
+    --learned: #1f9d55;
+    --en: #3b6fd8;
+    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 6px 24px rgba(0,0,0,.06);
+    --jp: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, "Noto Sans JP", system-ui, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141416; --panel: #1d1d20; --ink: #ececef; --muted: #9a9aa3; --line: #303036;
+      --accent: #7c9cff; --unsure-bg: #3a2f12; --unsure-line: #e0a82e; --learned: #4cc38a; --en: #8aaeff;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 24px rgba(0,0,0,.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--jp); }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
+  header h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .2px; }
+  header p { margin: 0 0 20px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 16px; }
+  label.small { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+  #q { width: 100%; font: 20px/1.4 var(--mono); padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--ink); outline: none; }
+  #q:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { font: 12px var(--mono); border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  .chip:hover { color: var(--ink); border-color: var(--muted); }
+  #out { font-size: 30px; line-height: 1.7; min-height: 52px; word-break: break-all; }
+  #out .placeholder { color: var(--muted); font-size: 16px; }
+  .seg { border-radius: 6px; padding: 1px 1px; cursor: pointer; position: relative; }
+  .seg:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .seg.en { color: var(--en); }
+  .seg.unsure { background: var(--unsure-bg); border-bottom: 2px dotted var(--unsure-line); }
+  .seg.learned::after { content: ""; position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 50%; background: var(--learned); }
+  .seg.focus { outline: 2px solid var(--accent); }
+  .stats { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .stats b { color: var(--ink); font-weight: 600; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .sw { display: inline-block; width: 14px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+  .menu { position: absolute; z-index: 10; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; min-width: 220px; max-width: min(420px, calc(100vw - 32px)); font-size: 15px; }
+  .menu .hd { font-size: 11px; color: var(--muted); padding: 6px 10px 4px; text-transform: uppercase; letter-spacing: .06em; }
+  .menu button { display: flex; width: 100%; gap: 10px; align-items: baseline; text-align: left; background: transparent; border: 0; color: var(--ink); padding: 7px 10px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .menu button:hover, .menu button.sel { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .menu .n { font: 11px var(--mono); color: var(--muted); width: 14px; }
+  .menu .cur { color: var(--muted); font-size: 12px; margin-left: auto; }
+  .menu input { width: 100%; font: 15px var(--jp); padding: 6px 10px; margin: 4px 0 2px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); }
+  .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .btn { font: 13px var(--jp); border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .btn:hover { border-color: var(--muted); }
+  #doc { font-size: 18px; line-height: 1.8; min-height: 32px; white-space: pre-wrap; word-break: break-all; }
+  #doc:empty::before { content: "Press Enter to commit the conversion here."; color: var(--muted); font-size: 14px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; }
+  td.m { font-family: var(--mono); }
+  .keys { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.7; }
+  kbd { font: 11px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+  .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: .92; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>JPKeyboard demo</h1>
+    <p>Type romaji and English in one stream, without switching modes. Confident parts are applied automatically. <b>Highlighted</b> parts are the engine's best guess, but it isn't sure; click one (or press <kbd>Tab</kbd>) to choose. If a word came out in the wrong language, put the cursor on it and press <kbd>Shift</kbd>+<kbd>Space</kbd> (or <kbd>Ctrl</kbd>+<kbd>.</kbd>, or the ⇄ button) to switch it between English and Japanese; press again to switch back. Every choice is learned.</p>
+  </header>
+
+  <section class="card">
+    <label class="small" for="q">Type here</label>
+    <input id="q" autocomplete="off" spellcheck="false" autofocus placeholder="ashitanomeetingha10jikaradesu">
+    <div class="chips" id="examples"></div>
+  </section>
+
+  <section class="card">
+    <label class="small">Conversion</label>
+    <div id="out"><span class="placeholder">Start typing above…</span></div>
+    <div style="margin-top:10px"><button class="btn" id="flipbtn" title="Switch the word at the cursor between English and Japanese (Shift+Space or Ctrl+.)">⇄ English / Japanese</button></div>
+    <div class="stats" id="stats"></div>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--unsure-bg);border-bottom:2px dotted var(--unsure-line)"></span>unsure: pick to confirm</span>
+      <span><span class="sw" style="background:transparent;color:var(--en);border:1px solid var(--en)"></span>English kept</span>
+      <span><span class="sw" style="background:var(--learned);width:8px;height:8px;border-radius:50%"></span>learned from you</span>
+    </div>
+    <div class="keys"><kbd>Enter</kbd> commit · <kbd>Shift</kbd>+<kbd>Space</kbd> or <kbd>Ctrl</kbd>+<kbd>.</kbd> switch English / Japanese · <kbd>Tab</kbd> next unsure part · <kbd>1</kbd>–<kbd>9</kbd> pick · <kbd>Esc</kbd> close · click any part to change it</div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <label class="small" style="margin:0">Written</label>
+      <div>
+        <button class="btn" id="copy">Copy</button>
+        <button class="btn" id="clear">Clear</button>
+        <button class="btn" id="reset" title="Forget everything learned in this demo">Reset learning</button>
+      </div>
+    </div>
+    <div id="doc" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card">
+    <details id="det">
+      <summary>Segment details (margin = confidence; auto-applied at ≥ <span id="thr">2000</span>)</summary>
+      <table><thead><tr><th>#</th><th>typed</th><th>kind</th><th>margin</th><th>output</th><th>runner-up</th></tr></thead><tbody id="tbody"></tbody></table>
+    </details>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const EXAMPLES = [
+  "ashitanomeetingha10jikaradesu",
+  "kinounobugwofixshimashita",
+  "testwozenbuhashirasete",
+  "kaiginoagendawosharesimasu",
+  "APInoresponsegaosoidesu",
+  "sorehagoodideadane",
+  "yoroshikuonegaishimasu",
+  "machine learningnomodelwotrainshiteimasu",
+];
+const $ = (id) => document.getElementById(id);
+const q = $("q"), out = $("out");
+let seq = 0, shown = 0, state = null, groups = [], focusIdx = -1, menuEl = null, menuSel = 0;
+
+for (const ex of EXAMPLES) {
+  const b = document.createElement("button");
+  b.className = "chip"; b.textContent = ex;
+  b.onclick = () => { q.value = ex; convert(); q.focus(); };
+  $("examples").appendChild(b);
+}
+
+async function convert() {
+  const my = ++seq, v = q.value;
+  if (!v.trim()) { state = null; render(); return; }
+  const t0 = performance.now();
+  const r = await fetch("/convert?q=" + encodeURIComponent(v));
+  const data = await r.json();
+  if (my < shown) return;            // a newer response already arrived
+  shown = my;
+  data.rtt = performance.now() - t0;
+  data.input = v;
+  state = data;
+  render();
+}
+
+// Group neighbouring unsure segments that lose to the same competitor
+// (e.g. は+知ら vs 走ら), the same way the CLI does.
+function buildGroups(segs) {
+  const gs = [];
+  for (let i = 0; i < segs.length;) {
+    const s = segs[i];
+    if (s.confident) { gs.push({ segs: [s], unsure: false }); i++; continue; }
+    const end = s.runner_up_span ? s.runner_up_span[1] : s.end;
+    let j = i + 1;
+    while (j < segs.length && segs[j].end <= end) j++;
+    gs.push({ segs: segs.slice(i, j), unsure: true });
+    i = j;
+  }
+  return gs;
+}
+
+function render() {
+  closeMenu();
+  out.innerHTML = "";
+  if (!state) {
+    out.innerHTML = '<span class="placeholder">Start typing above…</span>';
+    $("stats").innerHTML = ""; $("tbody").innerHTML = "";
+    return;
+  }
+  groups = buildGroups(state.segments);
+  let prevEn = false;
+  groups.forEach((g, gi) => {
+    const el = document.createElement("span");
+    let text = "";
+    g.segs.forEach((s, k) => {
+      const en = s.kind === "en";
+      if (en && (k > 0 ? g.segs[k - 1].kind === "en" : prevEn)) text += " ";
+      text += s.text;
+    });
+    prevEn = g.segs[g.segs.length - 1].kind === "en";
+    if (text.startsWith(" ")) { out.appendChild(document.createTextNode(" ")); text = text.slice(1); }
+    el.textContent = text;
+    el.className = "seg" + (g.unsure ? " unsure" : "") + (g.segs.some(s => s.learned) ? " learned" : "") + (g.segs.every(s => s.kind === "en") ? " en" : "");
+    el.dataset.gi = gi;
+    const fl = g.segs.find(s => s.flip);
+    if (fl) el.title = `Shift+Space: switch to ${fl.kind === "en" ? "Japanese" : "English"} “${fl.flip}”`;
+    el.onclick = (e) => { e.stopPropagation(); openMenu(gi); };
+    out.appendChild(el);
+  });
+  const segs = state.segments.filter(s => s.kind !== "sym");
+  const auto = segs.filter(s => s.confident).length;
+  $("stats").innerHTML =
+    `<span>engine <b>${state.us} µs</b></span>` +
+    `<span>round trip <b>${state.rtt.toFixed(1)} ms</b></span>` +
+    `<span>auto-applied <b>${auto}/${segs.length}</b></span>` +
+    `<span>lattice <b>${state.nodes}</b> nodes</span>` +
+    `<span>learned <b>${state.learned_entries}</b></span>`;
+  $("thr").textContent = state.threshold;
+  $("tbody").innerHTML = state.segments.map((s, i) =>
+    `<tr><td>${i}</td><td class="m">${esc(s.key)}</td><td>${s.kind}</td><td class="m">${s.margin ?? "–"}</td><td>${esc(s.text)}${s.learned ? " ●" : ""}</td><td>${esc(s.runner_up ?? "")}</td></tr>`).join("");
+  if (focusIdx >= groups.length) focusIdx = -1;
+}
+
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function choicesFor(g) {
+  const first = g.segs[0], last = g.segs[g.segs.length - 1];
+  const cur = g.segs.map(s => s.text).join("");
+  const list = [], seen = new Set([cur]);
+  const add = (label, s, e, t, note) => { if (!seen.has(label)) { seen.add(label); list.push({ label, s, e, t, note }); } };
+  // The other language first: the usual fix for a short word (to / と, no / の).
+  for (const s of g.segs) {
+    if (!s.flip) continue;
+    const label = g.segs.map(x => x === s ? s.flip : x.text).join("");
+    add(label, s.start, s.end, s.flip, s.kind === "en" ? "Japanese" : "English");
+  }
+  if (first.runner_up && first.runner_up_span) {
+    const [rs, re] = first.runner_up_span;
+    // Show the competitor in the context of the whole group when it covers it.
+    let prefix = "", suffix = "";
+    for (const s of g.segs) { if (s.end <= rs) prefix += s.text; if (s.start >= re) suffix += s.text; }
+    add(prefix + first.runner_up + suffix, rs, re, first.runner_up, "runner-up");
+  }
+  // In a multi-part group, a few alternatives per part are enough.
+  const per = g.segs.length > 1 ? 3 : 12;
+  for (const s of g.segs) {
+    for (const c of s.candidates.slice(0, per)) {
+      const label = g.segs.map(x => x === s ? c : x.text).join("");
+      add(label, s.start, s.end, c, g.segs.length > 1 ? `for “${s.text}”` : "");
+    }
+  }
+  return { cur, list };
+}
+
+function openMenu(gi) {
+  closeMenu();
+  focusIdx = gi;
+  const g = groups[gi];
+  const el = out.querySelector(`[data-gi="${gi}"]`);
+  el.classList.add("focus");
+  const { cur, list } = choicesFor(g);
+  const m = document.createElement("div");
+  m.className = "menu";
+  m.innerHTML = `<div class="hd">${g.unsure ? "Unsure: pick one" : "Change"} · now “${esc(cur)}”</div>`;
+  list.slice(0, 9).forEach((c, i) => {
+    const b = document.createElement("button");
+    b.innerHTML = `<span class="n">${i + 1}</span><span>${esc(c.label)}</span><span class="cur">${esc(c.note)}</span>`;
+    b.onclick = (e) => { e.stopPropagation(); pick(c); };
+    m.appendChild(b);
+  });
+  const keep = document.createElement("button");
+  keep.innerHTML = `<span class="n">↵</span><span>Keep “${esc(cur)}”</span>`;
+  keep.onclick = (e) => { e.stopPropagation(); pick({ s: g.segs[0].start, e: g.segs[g.segs.length - 1].end, t: cur, keep: true }); };
+  m.appendChild(keep);
+  const inp = document.createElement("input");
+  inp.placeholder = "or type your own word, then Enter";
+  inp.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter" && inp.value.trim()) pick({ s: g.segs[0].start, e: g.segs[g.segs.length - 1].end, t: inp.value.trim() });
+    if (e.key === "Escape") { closeMenu(); q.focus(); }
+  };
+  inp.onclick = (e) => e.stopPropagation();
+  m.appendChild(inp);
+  document.body.appendChild(m);
+  const r = el.getBoundingClientRect();
+  const left = Math.min(r.left + window.scrollX, window.scrollX + document.documentElement.clientWidth - m.offsetWidth - 16);
+  m.style.left = Math.max(16, left) + "px";
+  m.style.top = (r.bottom + window.scrollY + 6) + "px";
+  menuEl = m; menuSel = 0;
+  highlight();
+}
+
+function highlight() {
+  if (!menuEl) return;
+  [...menuEl.querySelectorAll("button")].forEach((b, i) => b.classList.toggle("sel", i === menuSel));
+}
+
+function closeMenu() {
+  if (menuEl) { menuEl.remove(); menuEl = null; }
+  out.querySelectorAll(".focus").forEach(e => e.classList.remove("focus"));
+}
+
+// Typed position of the cursor: the engine counts positions without spaces.
+function typedPos() {
+  const v = q.value.slice(0, q.selectionStart ?? q.value.length);
+  return [...v].filter(ch => ch !== " " && ch !== "\u3000").length;
+}
+
+// The segment a flip applies to: the focused one if a menu is open,
+// otherwise the one at the cursor (the last one when the cursor is at the end).
+function flipTarget() {
+  if (!state || !state.segments) return null;
+  const segs = state.segments.filter(s => s.flip);
+  if (!segs.length) return null;
+  if (menuEl && focusIdx >= 0 && groups[focusIdx]) {
+    const s = groups[focusIdx].segs.find(s => s.flip);
+    if (s) return s;
+  }
+  const pos = typedPos();
+  return segs.filter(s => s.start < pos).pop() ?? segs[0];
+}
+
+function flip() {
+  const s = flipTarget();
+  if (!s) { toast("Nothing to switch here."); return; }
+  pick({ s: s.start, e: s.end, t: s.flip, from: s.text, flip: true });
+}
+
+async function pick(c) {
+  const v = state.input;
+  const t0 = performance.now();
+  const r = await fetch(`/learn?q=${encodeURIComponent(v)}&s=${c.s}&e=${c.e}&t=${encodeURIComponent(c.t)}`, { headers: { "X-JPK": "1" } });
+  const data = await r.json();
+  data.rtt = performance.now() - t0; data.input = v;
+  state = data; shown = ++seq;
+  render();
+  toast(c.keep ? `Confirmed “${c.t}”` : c.flip ? `Switched: ${c.from} → ${c.t}` : `Learned: ${v.slice(c.s, c.e)} → ${c.t}`);
+  q.focus();
+}
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 1600);
+}
+
+q.addEventListener("input", convert);
+
+// Flip shortcuts, caught before anything else. `code` is the physical key, so
+// this still works when an input method reports the key as "Process".
+// Ctrl+. is a second shortcut for setups where Shift+Space never arrives.
+let lastFlip = 0;
+window.addEventListener("keydown", (e) => {
+  const shiftSpace = e.shiftKey && !e.ctrlKey && !e.altKey && (e.code === "Space" || e.key === " " || e.key === "\u3000");
+  const ctrlDot = e.ctrlKey && !e.altKey && (e.code === "Period" || e.key === ".");
+  if (!shiftSpace && !ctrlDot) return;
+  e.preventDefault();
+  e.stopPropagation();
+  lastFlip = performance.now();
+  flip();
+}, true);
+// An input method may still insert its space after the shortcut: drop it.
+q.addEventListener("beforeinput", (e) => {
+  if (performance.now() - lastFlip < 150 && (e.data === " " || e.data === "\u3000")) e.preventDefault();
+});
+$("flipbtn").addEventListener("mousedown", (e) => e.preventDefault());   // keep the cursor in the input
+$("flipbtn").addEventListener("click", (e) => { e.stopPropagation(); flip(); q.focus(); });
+document.addEventListener("click", closeMenu);
+
+document.addEventListener("keydown", (e) => {
+  if (menuEl) {
+    const btns = [...menuEl.querySelectorAll("button")];
+    if (e.key === "Escape") { e.preventDefault(); closeMenu(); q.focus(); return; }
+    if (e.key === "ArrowDown") { e.preventDefault(); menuSel = (menuSel + 1) % btns.length; highlight(); return; }
+    if (e.key === "ArrowUp") { e.preventDefault(); menuSel = (menuSel - 1 + btns.length) % btns.length; highlight(); return; }
+    if (e.key === "Enter") { e.preventDefault(); btns[menuSel]?.click(); return; }
+    if (/^[1-9]$/.test(e.key)) { e.preventDefault(); btns[+e.key - 1]?.click(); return; }
+  }
+  if (e.key === "Tab" && state) {
+    e.preventDefault();
+    const unsure = groups.map((g, i) => g.unsure ? i : -1).filter(i => i >= 0);
+    if (!unsure.length) { toast("Nothing unsure. All parts were applied automatically."); return; }
+    const next = unsure.find(i => i > focusIdx) ?? unsure[0];
+    openMenu(next);
+    return;
+  }
+  if (e.key === "Enter" && document.activeElement === q && state) {
+    e.preventDefault();
+    $("doc").textContent += state.text + "\n";
+    q.value = ""; state = null; focusIdx = -1; render();
+  }
+});
+
+$("copy").onclick = async () => { await navigator.clipboard.writeText($("doc").textContent); toast("Copied"); };
+$("clear").onclick = () => { $("doc").textContent = ""; };
+$("reset").onclick = async () => { await fetch("/reset", { headers: { "X-JPK": "1" } }); toast("Learning reset"); convert(); };
+</script>
+</body>
+</html>

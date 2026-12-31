@@ -1,0 +1,62 @@
+{
+ "en_ja/en/sentence": {
+  "english": 985,
+  "spaces": 988,
+  "japanese": 57,
+  "symbols": 252
+ },
+ "en_ja/en/paragraph": {
+  "english": 985,
+  "spaces": 1027,
+  "japanese": 57,
+  "symbols": 252
+ },
+ "vi_ja/telex/sentence": {
+  "vietnamese": 1017,
+  "spaces": 1222,
+  "symbols": 233,
+  "english": 197,
+  "japanese": 23,
+  "kept_romaji": 7
+ },
+ "vi_ja/telex/paragraph": {
+  "vietnamese": 1017,
+  "spaces": 1257,
+  "symbols": 233,
+  "english": 197,
+  "japanese": 23,
+  "kept_romaji": 7
+ },
+ "vi_ja/vni/sentence": {
+  "vietnamese": 1018,
+  "spaces": 1222,
+  "symbols": 233,
+  "english": 197,
+  "japanese": 23,
+  "kept_romaji": 7
+ },
+ "vi_ja/vni/paragraph": {
+  "vietnamese": 1018,
+  "spaces": 1257,
+  "symbols": 233,
+  "english": 197,
+  "japanese": 23,
+  "kept_romaji": 7
+ },
+ "vi_ja/plain/sentence": {
+  "vietnamese": 1017,
+  "spaces": 1222,
+  "symbols": 233,
+  "english": 197,
+  "japanese": 23,
+  "kept_romaji": 7
+ },
+ "vi_ja/plain/paragraph": {
+  "vietnamese": 1017,
+  "spaces": 1257,
+  "symbols": 233,
+  "english": 197,
+  "japanese": 23,
+  "kept_romaji": 7
+ }
+}

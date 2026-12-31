@@ -1,7 +1,7 @@
 //! main.rs
-//! NovaKey Windows entry point: a hidden message-only window that installs the
-//! low-level keyboard/mouse hooks, a foreground-change WinEvent hook, a tray
-//! icon, and a toggle hotkey, then runs a GetMessage pump.
+//! NovaKey Windows entry point: a hidden window that owns the tray icon, the
+//! toggle hotkey and a foreground-change WinEvent hook, then runs a GetMessage
+//! pump. The keyboard and mouse hooks run on their own thread (see hook.rs).
 //!
 //! Known limitation: a non-elevated low-level hook is inert while an elevated
 //! application has focus. Run NovaKey elevated to type into elevated apps.
@@ -11,8 +11,15 @@
 mod abbrev_dialog;
 mod apps;
 mod badge;
+mod caret;
+mod focus;
 mod hook;
 mod hotkey;
+mod keys;
+mod licenses;
+mod overlay;
+mod packs;
+mod pairs;
 mod sender;
 mod settings;
 mod tray;
@@ -20,7 +27,9 @@ mod updater;
 mod ui;
 mod vk;
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
+use std::sync::atomic::{AtomicIsize, AtomicU32, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{
@@ -28,26 +37,27 @@ use windows::Win32::Foundation::{
 };
 use windows::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::System::Threading::{
-    CreateMutexW, GetCurrentProcess, ProcessPowerThrottling, SetPriorityClass,
+    CreateMutexW, GetCurrentProcess, OpenMutexW, ProcessPowerThrottling, SetPriorityClass,
     SetProcessInformation, ABOVE_NORMAL_PRIORITY_CLASS, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-    PROCESS_POWER_THROTTLING_STATE,
+    PROCESS_POWER_THROTTLING_STATE, SYNCHRONIZATION_SYNCHRONIZE,
 };
 use windows::Win32::UI::Accessibility::{SetWinEventHook, HWINEVENTHOOK};
 use windows::Win32::UI::HiDpi::{
     SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetLastInputInfo, RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, LASTINPUTINFO,
-    MOD_NOREPEAT,
+    RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_NOREPEAT,
 };
+
+use novakey_core::TelexEngine;
+use pairs::{ActivePair, ComposePair, PairId};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetForegroundWindow,
     GetMessageW, KillTimer, MessageBoxW, PostMessageW,
     PostQuitMessage, RegisterClassW, RegisterWindowMessageW, SetProcessDPIAware, SetTimer,
-    SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, EVENT_SYSTEM_FOREGROUND, HHOOK,
-    HMENU, MB_ICONINFORMATION, MB_ICONWARNING, MB_OK, MSG, WH_KEYBOARD_LL, WH_MOUSE_LL,
+    TranslateMessage, EVENT_SYSTEM_FOREGROUND,
+    HMENU, MB_ICONINFORMATION, MB_ICONWARNING, MB_OK, MSG,
     WINEVENT_OUTOFCONTEXT, WM_CLOSE, WM_COMMAND, WM_DESTROY, WM_DPICHANGED, WM_HOTKEY,
     WM_LBUTTONUP, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_THEMECHANGED, WM_TIMER, WNDCLASSW,
     WS_EX_TOOLWINDOW, WS_POPUP,
@@ -59,24 +69,21 @@ const HOTKEY_ID: i32 = 1;
 const TIMER_TRAY_RETRY: usize = 1;
 const TRAY_RETRY_MS: u32 = 2_000;
 
-/// Periodically checks that the low-level hooks are still installed.
-const TIMER_HOOK_WATCHDOG: usize = 2;
-const HOOK_WATCHDOG_MS: u32 = 3_000;
-/// Input the hooks haven't seen for this long means Windows dropped them.
-const HOOK_STALE_MS: u32 = 1_500;
-
 /// App-defined message the Settings window sends to (re)register the toggle
 /// hotkey: `wparam` = MOD_* bitmask, `lparam` = virtual-key. Returns 1 on
 /// success, 0 if the combination could not be registered.
 pub const WM_APP_SETHOTKEY: u32 = 0x0400 + 2; // WM_APP + 2
 
+/// A download got further (see `DOWNLOADED`).
+const WM_APP_PAIR_PROGRESS: u32 = 0x0400 + 4; // WM_APP + 4
+
+/// A pair finished loading (see `LOADED`).
+const WM_APP_PAIR_LOADED: u32 = 0x0400 + 3; // WM_APP + 3
+
 thread_local! {
     /// Current settings; owned by the (single) message-pump thread.
     pub(crate) static SETTINGS: RefCell<settings::Settings> =
         RefCell::new(settings::Settings::default());
-
-    /// Installed low-level hooks, kept so the watchdog can reinstall them.
-    static HOOKS: Cell<(HHOOK, HHOOK)> = Cell::new((HHOOK::default(), HHOOK::default()));
 
     /// Whether the toggle hotkey is currently registered. `RegisterHotKey` is
     /// first-come-first-served per session, so a combination another app already
@@ -84,14 +91,30 @@ thread_local! {
     /// than failing silently.
     static HOTKEY_BOUND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 
-    /// The message window, so the keyboard hook can ask for a toggle.
-    static MAIN_HWND: std::cell::Cell<isize> = const { std::cell::Cell::new(0) };
-
     /// The app the user is typing in (normalized exe name), for the per-app
     /// rules. Only updated for real apps — not for NovaKey's own windows or the
     /// taskbar — so opening the tray menu still knows which app it is about.
     static CURRENT_APP: RefCell<Option<String>> = const { RefCell::new(None) };
+
+    /// The pair being loaded; the active one keeps working meanwhile.
+    static LOADING: std::cell::Cell<Option<PairId>> = const { std::cell::Cell::new(None) };
 }
+
+/// Counts pair choices, so a load can tell that a newer choice replaced it.
+static PAIR_CHOICE: AtomicU32 = AtomicU32::new(0);
+
+/// A finished load on its way to the window thread: which choice it was for,
+/// the pair, and its data or a sentence saying why it can't be used.
+type Loaded = (u32, PairId, Result<ComposePair, packs::Problem>);
+static LOADED: Mutex<Option<Loaded>> = Mutex::new(None);
+
+/// Percent downloaded for the pair being loaded, or `NO_DOWNLOAD`.
+static DOWNLOADED: AtomicU32 = AtomicU32::new(NO_DOWNLOAD);
+const NO_DOWNLOAD: u32 = u32::MAX;
+
+/// The message window (0 until created). An atomic because the hook thread posts
+/// to it.
+static MAIN_HWND: AtomicIsize = AtomicIsize::new(0);
 
 /// The app the user is typing in, if it could be identified.
 pub(crate) fn current_app() -> Option<String> {
@@ -103,11 +126,11 @@ pub(crate) fn hotkey_bound() -> bool {
     HOTKEY_BOUND.with(|b| b.get())
 }
 
-/// Ask the pump to toggle the language. Called from the keyboard hook when a
-/// modifier-only shortcut completes; posted rather than handled inline so the
-/// hook returns immediately (a slow hook gets dropped by Windows).
+/// Ask the pump to toggle the language. Called on the hook thread when a
+/// modifier-only shortcut completes; posted so the hook returns immediately (a
+/// slow hook gets dropped by Windows).
 pub(crate) fn post_toggle() {
-    let hwnd = MAIN_HWND.with(|h| h.get());
+    let hwnd = MAIN_HWND.load(Ordering::Relaxed);
     if hwnd == 0 {
         return;
     }
@@ -189,7 +212,9 @@ unsafe fn run() {
     hook::set_deferred_diacritics(loaded.deferred_diacritics);
     hook::set_abbreviations_enabled(loaded.abbreviations);
     hook::set_abbreviations(settings::load_abbreviations());
-    SETTINGS.with(|s| *s.borrow_mut() = loaded);
+    let saved_pair = loaded.pair;
+    // English + Vietnamese works at once; the saved pair follows when loaded.
+    SETTINGS.with(|s| *s.borrow_mut() = settings::Settings { pair: PairId::EnVi, ..loaded });
     sync_autostart();
 
     // Low-level hook callbacks must answer within LowLevelHooksTimeout or
@@ -246,12 +271,7 @@ unsafe fn run() {
         Err(_) => return,
     };
 
-    MAIN_HWND.with(|h| h.set(hwnd.0 as isize));
-
-    // Install the low-level keyboard and mouse hooks on this thread, and keep
-    // checking they stay installed.
-    install_hooks();
-    SetTimer(hwnd, TIMER_HOOK_WATCHDOG, HOOK_WATCHDOG_MS, None);
+    MAIN_HWND.store(hwnd.0 as isize, Ordering::Relaxed);
 
     // Reset the composition session whenever the foreground window changes.
     let _winevent = SetWinEventHook(
@@ -286,6 +306,14 @@ unsafe fn run() {
     // window, before the tray icon is drawn so it shows the right state.
     on_foreground(GetForegroundWindow());
 
+    // Only now, so the first key already obeys the settings and per-app rules.
+    let hook_thread = hook::start();
+    if saved_pair.composes() {
+        // If its data crashes us, the next start must not try it again.
+        save_pair(PairId::EnVi);
+        choose_pair(hwnd, saved_pair);
+    }
+
     // Tray icon. At sign-in the notification area may not exist yet; keep
     // retrying until it does (TaskbarCreated also covers this when it fires).
     if !tray_add(hwnd) {
@@ -315,52 +343,7 @@ unsafe fn run() {
         let _ = TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
-}
-
-/// (Re)install the low-level keyboard and mouse hooks, replacing any previous
-/// ones. A failure is left for the watchdog to retry rather than aborting.
-unsafe fn install_hooks() {
-    let (old_kbd, old_mouse) = HOOKS.with(|h| h.get());
-    if !old_kbd.is_invalid() {
-        let _ = UnhookWindowsHookEx(old_kbd);
-    }
-    if !old_mouse.is_invalid() {
-        let _ = UnhookWindowsHookEx(old_mouse);
-    }
-    let hinst = GetModuleHandleW(None).map(|m| HINSTANCE(m.0)).unwrap_or_default();
-    let kbd = SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook::keyboard_proc), hinst, 0)
-        .unwrap_or_default();
-    let mouse = SetWindowsHookExW(WH_MOUSE_LL, Some(hook::mouse_proc), hinst, 0)
-        .unwrap_or_default();
-    HOOKS.with(|h| h.set((kbd, mouse)));
-}
-
-/// Watchdog tick. Windows removes a low-level hook without notice when a
-/// callback overruns LowLevelHooksTimeout (common while the machine is busy
-/// right after sign-in), leaving NovaKey running but typing plain letters.
-/// There is no API to ask whether a hook is alive, so compare the system's
-/// last-input time with the last event our hooks saw: input they missed means
-/// they are gone, so install them again.
-unsafe fn check_hooks() {
-    let (kbd, mouse) = HOOKS.with(|h| h.get());
-    let mut info = LASTINPUTINFO {
-        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
-        dwTime: 0,
-    };
-    if !GetLastInputInfo(&mut info).as_bool() {
-        return;
-    }
-    // Wrapping tick arithmetic; a "negative" gap means the hook saw newer input.
-    let missed = info.dwTime.wrapping_sub(hook::last_hook_time());
-    let stale = missed > HOOK_STALE_MS && missed < u32::MAX / 2;
-    // Let fresh input settle first: the hook may simply not have run yet.
-    let settled = GetTickCount().wrapping_sub(info.dwTime) >= HOOK_STALE_MS;
-    if kbd.is_invalid() || mouse.is_invalid() || (stale && settled) {
-        install_hooks();
-        // Count the missed input as seen so an app our hooks cannot observe
-        // (an elevated window) does not trigger a reinstall on every tick.
-        hook::mark_hook_alive(info.dwTime);
-    }
+    hook_thread.stop();
 }
 
 /// Re-sync the HKCU Run entry with the setting at launch. If Windows disabled
@@ -423,7 +406,7 @@ unsafe fn apply_app_rules() {
     // The tooltip names the paused app, so a switch between two paused apps
     // also needs a refresh; between two allowed apps nothing changes.
     if allowed != was_allowed || !allowed {
-        let hwnd = MAIN_HWND.with(|h| h.get());
+        let hwnd = MAIN_HWND.load(Ordering::Relaxed);
         if hwnd != 0 {
             tray_update(HWND(hwnd as *mut _));
         }
@@ -439,8 +422,10 @@ unsafe fn publish_tray(hwnd: HWND, add: bool) -> bool {
     let hotkey = current_hotkey_desc();
     let paused_in = (enabled && !allowed).then(|| app.as_deref().unwrap_or("this app"));
     let state = tray::TrayState {
-        vietnamese: enabled && allowed,
+        pair: active_pair(),
+        on: enabled && allowed,
         hotkey: &hotkey,
+        downloading: downloading(),
         paused_in,
     };
     if add {
@@ -478,6 +463,7 @@ unsafe extern "system" fn wnd_proc(
                 let app_item = app.as_deref().map(|a| (a, hook::is_app_allowed()));
                 tray::show_menu(
                     hwnd,
+                    shown_pair(),
                     hook::is_enabled(),
                     app_item,
                     autostart,
@@ -494,7 +480,6 @@ unsafe extern "system" fn wnd_proc(
                         let _ = KillTimer(hwnd, TIMER_TRAY_RETRY);
                     }
                 }
-                TIMER_HOOK_WATCHDOG => check_hooks(),
                 _ => {}
             }
             LRESULT(0)
@@ -511,6 +496,19 @@ unsafe extern "system" fn wnd_proc(
             let ok = set_toggle_hotkey(hwnd, mods, vk);
             LRESULT(if ok { 1 } else { 0 })
         }
+        WM_APP_PAIR_PROGRESS => {
+            if wparam.0 == 1 && downloading().is_some() {
+                let text = "Downloading language data. You can keep typing; NovaKey switches when it is ready.";
+                tray::announce(hwnd, text);
+            }
+            tray_update(hwnd);
+            ui::refresh();
+            LRESULT(0)
+        }
+        WM_APP_PAIR_LOADED => {
+            pair_loaded(hwnd);
+            LRESULT(0)
+        }
         WM_COMMAND => {
             let cmd = (wparam.0 & 0xFFFF) as usize;
             handle_command(hwnd, cmd);
@@ -524,6 +522,10 @@ unsafe extern "system" fn wnd_proc(
         }
         WM_DESTROY => {
             tray::remove(hwnd);
+            if let Some(pair) = LOADING.take() {
+                // Quit before it loaded: still the user's choice next time.
+                save_pair(pair);
+            }
             PostQuitMessage(0);
             LRESULT(0)
         }
@@ -601,6 +603,150 @@ fn taskbar_created_msg() -> u32 {
         }
         id.get()
     })
+}
+
+// MARK: - Language pairs
+
+/// The pair in use.
+pub(crate) fn active_pair() -> PairId {
+    SETTINGS.with(|s| s.borrow().pair)
+}
+
+/// The pair whose data is being downloaded, and percent done.
+fn downloading() -> Option<(PairId, u32)> {
+    let percent = DOWNLOADED.load(Ordering::Relaxed);
+    LOADING.get().filter(|_| percent != NO_DOWNLOAD).map(|pair| (pair, percent))
+}
+
+/// What to show while another pair is being loaded.
+pub(crate) fn loading_text() -> Option<String> {
+    let text = match downloading() {
+        Some((_, percent)) => format!("Downloading… {percent}%"),
+        None => "Loading…".into(),
+    };
+    LOADING.get().map(|_| text)
+}
+
+/// The pair the user chose last, whether or not it is in use yet.
+fn shown_pair() -> PairId {
+    LOADING.get().unwrap_or_else(active_pair)
+}
+
+fn save_pair(pair: PairId) {
+    SETTINGS.with(|s| {
+        let mut s = s.borrow_mut();
+        s.pair = pair;
+        s.save();
+    });
+}
+
+/// Whether JPKeyboard is running: two apps would then handle every key.
+fn jpkeyboard_is_running() -> bool {
+    let name = wide("Local\\JPKeyboard.SingleInstance");
+    unsafe {
+        match OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, PCWSTR(name.as_ptr())) {
+            Ok(handle) => {
+                let _ = CloseHandle(handle);
+                true
+            }
+            Err(_) => false,
+        }
+    }
+}
+
+/// Tell the user why a pair is not in use, without holding up this thread.
+fn notify_pair_problem(pair: PairId, problem: &str) {
+    let text = format!("{} can't be used.\n\n{problem}", pair.name());
+    std::thread::spawn(move || notify(&text, true));
+}
+
+/// Switch to `pair`. One that needs data loads in the background first.
+unsafe fn choose_pair(hwnd: HWND, pair: PairId) {
+    if pair == shown_pair() {
+        return;
+    }
+    if pair.composes() && jpkeyboard_is_running() {
+        notify_pair_problem(pair, "JPKeyboard is running. Quit it, then choose this pair again.");
+        return;
+    }
+    let choice = PAIR_CHOICE.fetch_add(1, Ordering::Relaxed) + 1;
+    if pair == active_pair() {
+        LOADING.set(None); // changed their mind while the other one loaded
+    } else if pair.composes() {
+        LOADING.set(Some(pair));
+        spawn_pair_load(hwnd, choice, pair);
+    } else {
+        use_pair(hwnd, pair, ActivePair::InPlace(TelexEngine::new()));
+    }
+    tray_update(hwnd);
+    ui::refresh();
+}
+
+fn spawn_pair_load(hwnd: HWND, choice: u32, pair: PairId) {
+    /// One at a time: each needs over 100 MB.
+    static LOAD: Mutex<()> = Mutex::new(());
+    let hwnd = hwnd.0 as isize;
+    std::thread::spawn(move || {
+        let _one = LOAD.lock().unwrap_or_else(PoisonError::into_inner);
+        let is_current = || choice == PAIR_CHOICE.load(Ordering::Relaxed);
+        if !is_current() {
+            return;
+        }
+        let progress = |percent| {
+            let first = DOWNLOADED.swap(percent, Ordering::Relaxed) == NO_DOWNLOAD;
+            unsafe {
+                let first = WPARAM(usize::from(first));
+                let _ = PostMessageW(HWND(hwnd as *mut _), WM_APP_PAIR_PROGRESS, first, LPARAM(0));
+            }
+        };
+        let watch = packs::Watch { progress: &progress, cancelled: &|| !is_current() };
+        let result = pairs::load(pair, &watch);
+        DOWNLOADED.store(NO_DOWNLOAD, Ordering::Relaxed);
+        if !is_current() {
+            return;
+        }
+        *LOADED.lock().unwrap_or_else(PoisonError::into_inner) = Some((choice, pair, result));
+        unsafe {
+            let _ = PostMessageW(HWND(hwnd as *mut _), WM_APP_PAIR_LOADED, WPARAM(0), LPARAM(0));
+        }
+    });
+}
+
+unsafe fn pair_loaded(hwnd: HWND) {
+    let loaded = LOADED.lock().unwrap_or_else(PoisonError::into_inner).take();
+    let Some((choice, pair, result)) = loaded else { return };
+    if choice != PAIR_CHOICE.load(Ordering::Relaxed) {
+        return;
+    }
+    match result {
+        Ok(data) => use_pair(hwnd, pair, ActivePair::Compose(Box::new(data))),
+        Err(problem) => {
+            // The active pair stays.
+            LOADING.set(None);
+            tray_update(hwnd);
+            if let packs::Problem::Failed(why) = problem {
+                notify_pair_problem(pair, &why);
+            }
+        }
+    }
+    ui::refresh();
+}
+
+/// Hand a ready pair to the hook thread and show it everywhere.
+unsafe fn use_pair(hwnd: HWND, pair: PairId, ready: ActivePair) {
+    LOADING.set(None);
+    // The popup and the password check must be there before the first key.
+    if pair.composes() {
+        overlay::create();
+        focus::watch();
+    }
+    hook::set_pair(ready);
+    if !pair.composes() {
+        focus::unwatch();
+        overlay::destroy();
+    }
+    save_pair(pair);
+    tray_update(hwnd);
 }
 
 unsafe fn do_toggle(hwnd: HWND) {
@@ -768,6 +914,11 @@ unsafe fn handle_command(hwnd: HWND, cmd: usize) {
                 s.abbreviations
             });
             hook::set_abbreviations_enabled(new);
+        }
+        _ if cmd >= tray::CMD_PAIR_FIRST => {
+            if let Some(pair) = PairId::from_u32((cmd - tray::CMD_PAIR_FIRST) as u32) {
+                choose_pair(hwnd, pair);
+            }
         }
         tray::CMD_UPDATE => spawn_update_check(hwnd, /*background=*/ false),
         tray::CMD_QUIT => {

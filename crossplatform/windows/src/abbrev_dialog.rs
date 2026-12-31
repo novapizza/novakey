@@ -8,8 +8,8 @@
 //! script), so the dialog manager still provides Tab navigation, Enter for
 //! the default button and Esc to close. Its font follows the Settings theme.
 //!
-//! Like Settings, it runs on the thread that owns the hooks, so it edits the
-//! hook's abbreviation table directly; every change is saved at once.
+//! It edits a copy of the abbreviation list; every change is saved at once and
+//! handed to the hook thread.
 
 use std::cell::RefCell;
 
@@ -49,6 +49,9 @@ const EM_SETSEL: u32 = 0x00B1;
 const EM_LIMITTEXT: u32 = 0x00C5;
 /// The text of an edit control changed.
 const EN_CHANGE: u32 = 0x0300;
+/// An edit control gained or lost the keyboard focus.
+const EN_SETFOCUS: u32 = 0x0100;
+const EN_KILLFOCUS: u32 = 0x0200;
 
 // MARK: - Template styles (raw values: the template is a raw word stream)
 
@@ -236,10 +239,7 @@ impl Template {
 unsafe extern "system" fn dialog_proc(dlg: HWND, msg: u32, wparam: WPARAM, _lparam: LPARAM) -> isize {
     match msg {
         WM_INITDIALOG => {
-            // The abbreviation box takes keys literally (no Telex), so what is
-            // stored is exactly what the user will type.
             let key = item(dlg, ID_KEY);
-            crate::hook::set_literal_field(Some(key.0 as isize));
             send(dlg, ID_KEY, EM_LIMITTEXT, MAX_KEY_LEN, 0);
             send(dlg, ID_TEXT, EM_LIMITTEXT, MAX_EXPANSION_LEN, 0);
             // One tab stop: the expansion column, in dialog units.
@@ -260,6 +260,10 @@ unsafe extern "system" fn dialog_proc(dlg: HWND, msg: u32, wparam: WPARAM, _lpar
                 }
                 (ID_LIST, LBN_SELCHANGE) => show_selected(dlg),
                 (ID_KEY, EN_CHANGE) => update_add_label(dlg),
+                // The abbreviation box takes keys literally (no Telex), so what
+                // is stored is exactly what the user will type.
+                (ID_KEY, EN_SETFOCUS) => crate::hook::set_in_literal_field(true),
+                (ID_KEY, EN_KILLFOCUS) => crate::hook::set_in_literal_field(false),
                 _ => return 0,
             }
             1
@@ -269,7 +273,7 @@ unsafe extern "system" fn dialog_proc(dlg: HWND, msg: u32, wparam: WPARAM, _lpar
             1
         }
         WM_DESTROY => {
-            crate::hook::set_literal_field(None);
+            crate::hook::set_in_literal_field(false);
             ROWS.with(|r| r.borrow_mut().clear());
             0
         }

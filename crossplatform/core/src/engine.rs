@@ -362,6 +362,20 @@ impl TelexEngine {
             }
         }
 
+        // "uơ" only ends a syllable (thuở, huơ), so a letter after it means the
+        // word was "ươ" all along: "thuơ" + n -> "thươn", on the way to "thương".
+        if last >= 2 && self.allows_open_uo_horn() {
+            let (u, o) = (self.buffer.chars[last - 2], self.buffer.chars[last - 1]);
+            if u.base == 'u'
+                && u.modifier == VowelModifier::Plain
+                && o.base == 'o'
+                && o.modifier == VowelModifier::Horn
+            {
+                self.buffer.apply_modifier(VowelModifier::Horn, last - 2);
+                transformed = true;
+            }
+        }
+
         // After adding any letter, re-check tone placement. Matters for vowel
         // appends: "hos" -> "hó", then "a" -> "hoá" (tone moves to 2nd vowel).
         if self.buffer.current_tone != ToneMark::None {
@@ -380,6 +394,12 @@ impl TelexEngine {
             return self.build_replacement(&pre_append_text, &self.buffer.text());
         }
         EngineResult::PassThrough
+    }
+
+    /// Whether this initial consonant can take a final "uơ" (huơ, thuở, khuơ)
+    /// rather than "ươ".
+    fn allows_open_uo_horn(&self) -> bool {
+        matches!(self.buffer.initial_consonant().as_str(), "h" | "th" | "kh")
     }
 
     /// Whether any character carries a visible diacritic transformation (a vowel
@@ -670,7 +690,7 @@ impl TelexEngine {
                         let old_text = self.buffer.text();
                         self.buffer.apply_modifier(modifier, target_idx);
                         // "uo" + w -> "ươ": propagate horn to a preceding unmodified
-                        // 'u' (except after "qu").
+                        // 'u' (except after "qu", and in "thuở"/"huơ").
                         if modifier == VowelModifier::Horn && target == 'o' && target_idx > 0 {
                             let prev = self.buffer.chars[target_idx - 1];
                             let preceded_by_q =
@@ -678,6 +698,7 @@ impl TelexEngine {
                             if prev.base == 'u'
                                 && prev.modifier == VowelModifier::Plain
                                 && !preceded_by_q
+                                && !(target_idx + 1 == self.buffer.count() && self.allows_open_uo_horn())
                             {
                                 self.buffer.apply_modifier(VowelModifier::Horn, target_idx - 1);
                             }

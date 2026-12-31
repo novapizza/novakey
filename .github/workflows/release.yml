@@ -134,6 +134,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path build | Out-Null
           Copy-Item crossplatform/target/release/novakey.exe build/NovaKey.exe
+          # Licences of the libraries inside the exe (packs/exe_notices.py).
+          Copy-Item crossplatform/windows/THIRD-PARTY-NOTICES.txt, crossplatform/windows/RUST-LIBRARY-NOTICES.html build
 
       - name: Install Trusted Signing client
         shell: pwsh
@@ -170,7 +172,9 @@ jobs:
 
       - name: Package artifact (.zip)
         shell: pwsh
-        run: Compress-Archive -Path build/NovaKey.exe -DestinationPath NovaKey-windows.zip -Force
+        run: >-
+          Compress-Archive -DestinationPath NovaKey-windows.zip -Force
+          -Path build/NovaKey.exe, build/THIRD-PARTY-NOTICES.txt, build/RUST-LIBRARY-NOTICES.html
 
       - uses: actions/upload-artifact@v4
         with:

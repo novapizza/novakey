@@ -1,0 +1,30 @@
+# Accepted spelling variants for `jpk eval` (the "accepted variants" score).
+# canonical<TAB>variant: every variant is rewritten to its canonical form in
+# BOTH the engine's output and the expected text before comparing, so a
+# shared word (仕事 in both) still matches. Fullwidth ASCII (１, Ａ) is also
+# folded to halfwidth. Only add pairs that are the same word in any context;
+# never a homophone pair (選択/洗濯, 自信/地震 are real errors).
+# Seeded from the most common held-out differences (2026-12-19).
+こと	事
+たち	達
+とき	時
+ところ	所
+もの	物
+ください	下さい
+でき	出来
+よ	良
+よい	いい
+わたし	私
+すばらしい	素晴らしい
+わか	分か
+いう	言う
+いく	行く
+だれ	誰
+うわさ	噂
+ひとり	一人
+かわいい	可愛い
+すべて	全て
+いっそう	一層
+こども	子供
+ない	無い
+みなさん	皆さん

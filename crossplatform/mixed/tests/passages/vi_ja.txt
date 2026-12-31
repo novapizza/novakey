@@ -1,0 +1,68 @@
+# Vietnamese + Japanese passage with English terms, one sentence per line, "@" between paragraphs.
+# {romaji|expected Japanese}   «English»   ~romaji to keep as typed~   the rest is Vietnamese
+# Typed in ASCII: " - " for a dash, [ ] for 「」.
+Buổi sáng ở Hà Nội bắt đầu với tiếng còi xe máy quen thuộc ngoài phố Cầu Giấy và mùi thơm nồng nàn của cà phê sữa đá từ quán cóc ngay dưới chân tòa nhà văn phòng.
+Minh ngồi trước bàn làm việc, tay cầm ly cà phê - cà phê phin đậm đặc, ít đường - trong khi màn hình «ultrawide» trước mặt đang mở song song ba cửa sổ: một «tab Slack» toàn tiếng Anh, một «file» tài liệu đặc tả bằng {nihongo|日本語} (tiếng Nhật), và một khung «chat Zalo» với «team backend» ở Sài Gòn.
+«Doing trilingual tech work every single day felt like juggling three completely different operating systems inside one brain.»
+@
+Dự án lần này có tên là "«BridgeOS»", một nền tảng quản lý chuỗi cung ứng được phát triển chung giữa văn phòng Hà Nội, đội ngũ kỹ sư tại {toukyou|東京} («Tokyo»), và các khách hàng doanh nghiệp ở «Singapore».
+Mỗi sáng lúc 8:30, Minh đều phải tham gia cuộc họp {asakai|朝会} (~asakai~ - «daily stand-up») với phía Nhật.
+Đúng giờ đến từng giây, màn hình «Google Meet» hiện lên gương mặt quen thuộc của ~Sato~-~san~, «Project Manager» bên phía khách hàng.
+@
+"{ohayougozaimasu,minsan!|おはようございます、ミンさん！} Hôm nay tiến độ của «module» thanh toán thế nào rồi?"
+~Sato~-~san~ cười thân thiện, thỉnh thoảng anh vẫn thích chêm vài câu tiếng Việt mới học vào đầu buổi họp để tạo không khí thoải mái.
+@
+"{ohayougozaimasu,satousan!|おはようございます、佐藤さん！} «Everything is on track»," Minh đáp lại gọn gàng, vừa nói vừa «share» màn hình.
+"Hôm qua «team» em đã «fix» xong lỗi đồng bộ dữ liệu ở «API gateway».
+Tuy nhiên, phần hiển thị hóa đơn bằng {tategaki|縦書き} (chữ viết dọc) vẫn còn một «bug» nhỏ khi xuất «file PDF» với các ký tự có dấu tiếng Việt như ă, â, đ, ư, ơ.
+«We're investigating the font fallback issue right now.»"
+@
+~Sato~-~san~ gật gù, ghi chép nhanh vào cuốn sổ tay.
+[{naruhodo,betonamugonoseichoukigoutonihongonofontogakanshoushiteirundesune.|なるほど、ベトナム語の声調記号と日本語のフォントが干渉しているんですね。}
+{ryoukaishimashita.|了解しました。} «Please keep us posted on Slack if you need any sample invoices from the accounting team.»]
+@
+Sau khi cuộc họp 15 phút kết thúc với câu [{otsukaresamadeshita!|お疲れ様でした！}] quen thuộc, Minh thở phào một hơi nhẹ nhõm rồi quay sang kiểm tra tin nhắn trên «Slack».
+Một «senior engineer» từ «Singapore» vừa «ping»: *"«Hey» Minh, «can you review PR» #482 «before lunch?»
+«We refactored the localization parser to handle UTF»-8 «normalization for both Vietnamese diacritics and Japanese Kanji.»"*
+Minh gõ nhanh câu trả lời: *"«Sure thing!» Để mình «check» kỹ phần «test case» cho cả tiếng Việt lẫn {nihongo|日本語} luôn nhé."*
+@
+Thực ra, điều khó nhất khi làm việc trong môi trường đa ngôn ngữ không phải là vốn từ vựng, mà là sự chuyển đổi sắc thái văn hóa - «cultural nuance».
+Khi nói chuyện với «team» ở «Singapore» hay Mỹ, mọi thứ cực kỳ trực diện: "«This approach won't scale, let's pivot.»"
+Nhưng khi viết «email» cho đối tác Nhật, Minh phải chuyển sang chế độ {keigo|敬語} (kính ngữ) chuẩn mực: bắt đầu bằng {itsumotaihennosewaninatteorimasu|いつも大変お世話になっております}, diễn đạt vấn đề một cách khéo léo bằng cụm từ {gokakuninnitadakemasudeshouka|ご確認いただけますでしょうか}, và kết thúc bằng {nanitozoyoroshikuonegaimoushiagemasu|何卒よろしくお願い申し上げます}.
+Còn khi quay sang nói chuyện với anh em «dev» ở Hà Nội, ngôn ngữ lại trở nên cực kỳ gần gũi, pha chút hài hước: "Anh em ơi, đoạn «code» này nhìn hơi cồng kềnh, tối ưu lại chút cho mượt chứ không lên «production» là toang đấy!"
+@
+Đến gần trưa, cái nắng nhẹ của mùa đông Hà Nội xuyên qua khung cửa kính lớn trên tầng mười tám.
+Lan - cô bạn đồng nghiệp làm «UX Designer» ngồi bàn bên cạnh - ghé sang, tay cầm hai hộp cơm trưa vừa đặt trên «app».
+@
+"Anh Minh ơi, nghỉ tay ăn trưa đi, không lại quên giờ như hôm qua," Lan nói, đặt hộp bún chả thơm phức lên bàn.
+"À, cái bản thiết kế màn hình cài đặt ngôn ngữ ấy, bên Nhật vừa gửi «feedback» rồi.
+Họ bảo nút 'Lưu thay đổi' dịch sang tiếng Nhật là {hozon|保存} thì ổn, nhưng phần «tooltip» giải thích nghe hơi bị {kikaihonnyaku|機械翻訳} (dịch máy) quá."
+@
+Minh mở hộp bún chả, mùi thịt nướng than hoa hòa quyện với nước mắm tỏi ớt khiến cơn đói ập đến ngay lập tức.
+"Cảm ơn Lan nhé! Đúng là đau đầu thật.
+«Translating UI microcopy across three languages is an art form.»
+Một câu tiếng Anh ngắn gọn kiểu *'«Changes saved automatically»'* mà dịch sang tiếng Việt thì thành *'Các thay đổi đã được lưu tự động'*, còn sang tiếng Nhật lại phải cân nhắc xem dùng {jidouhozonsaremashita|自動保存されました} hay {henkouhajidoutekinihozonsaremasu|変更は自動的に保存されます} cho tự nhiên.
+Độ dài chuỗi ký tự khác nhau hoàn toàn, rất dễ làm vỡ «layout» trên «mobile»."
+@
+"Chuẩn luôn anh!" Lan cười, mở chiếc «iPad» lên chỉ vào bản «wireframe».
+"Em phải chỉnh lại «padding» và «line-height» suốt cả buổi sáng.
+«Especially when a single sentence mixes English acronyms, Vietnamese tone marks, and Japanese Katakana like» {pafo-mansu|パフォーマンス} «or» {sekyurithi|セキュリティ}.
+Nếu không chọn đúng bộ «font» như «Noto Sans» hay «Inter» kết hợp với «Hiragino», nhìn giao diện sẽ bị lệch dòng ngay lập tức."
+@
+Buổi chiều trôi qua nhanh như chớp với hàng loạt phiên «code review», sửa lỗi giao diện và một buổi «brainstorming» dài gần hai tiếng đồng hồ về tính năng tìm kiếm thông minh.
+Khách hàng muốn thanh tìm kiếm phải hiểu được cả khi người dùng gõ không dấu tiếng Việt (ví dụ: "hoa don dien tu"), gõ ~Romaji~ kiểu Nhật (như "~seikyusho~" thay vì {seikyuusho|請求書}), lẫn các từ khóa tiếng Anh chuyên ngành như "«invoice»" hay "«billing cycle»".
+Minh vẽ nhanh sơ đồ kiến trúc lên bảng trắng, giải thích cách kết hợp bộ «tokenizer» đa ngôn ngữ với cơ chế «fuzzy matching» để giảm độ trễ xuống dưới 50 «milliseconds».
+Cả «team» gật gù tâm đắc; không khí làm việc căng thẳng nhưng đầy hứng khởi.
+@
+Đến 6:30 tối, ánh đèn vàng từ các tòa nhà cao tầng và dòng xe cộ nối đuôi nhau trên đường Xuân Thủy bắt đầu rực sáng cả một góc trời.
+Minh đẩy «commit» cuối cùng trong ngày lên «GitHub», viết một dòng «commit message» rõ ràng: `«fix»(«i18n»): «resolve mixed-script rendering glitch for VN/JP/EN inputs»`.
+Anh đóng nắp chiếc «MacBook», thu dọn tai nghe và bước ra khỏi văn phòng.
+@
+Trên đường về, Minh ghé vào một quán {izakaya|居酒屋} (~izakaya~) nhỏ nằm nép mình trong con ngõ yên tĩnh gần khu Kim Mã - nơi hội tụ rất nhiều kỹ sư Nhật Bản và Việt Nam sau giờ làm.
+Bước qua tấm rèm vải {noren|暖簾} (~noren~), tiếng chào nồng nhiệt [{irasshaimase!|いらっしゃいませ！}] vang lên hòa cùng tiếng cụng ly rôm rả và mùi thịt xiên nướng {yakitori|焼き鳥} (~yakitori~) thơm lừng.
+Minh chọn một chỗ ngồi ở quầy «bar», gọi một ly bia tươi mát lạnh - {namabi-ruhitotsuonegaishimasu|生ビール一つお願いします} - và một đĩa đậu nành lông {edamame|枝豆} (~edamame~).
+@
+Ngồi nhâm nhi ly bia đầu tiên, lắng nghe xung quanh mình là bản giao hưởng kỳ lạ của ba thứ tiếng: bàn bên trái là nhóm bạn trẻ Việt Nam đang bàn tán sôi nổi về một «startup AI» mới nổi, bàn bên phải là hai bác kỹ sư người Nhật đang kể chuyện về chuyến du lịch Đà Nẵng cuối tuần trước, còn từ loa quán lại vang lên một bản «ballad» tiếng Anh nhẹ nhàng của thập niên chín mươi.
+Minh mỉm cười, cảm thấy mọi mệt mỏi của một ngày dài dần tan biến.
+«Switching between Vietnamese, English, and Japanese all day could be exhausting», đôi khi khiến bộ não quá tải thật đấy - {demo,sonomittsunosekaiwoikikidekirukarakoso,mierukeshikigaaru.|でも、その三つの世界を行き来できるからこそ、見える景色がある。}
+Và với Minh, đó chính là điều thú vị nhất của công việc này.

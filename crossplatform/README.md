@@ -96,14 +96,19 @@ since `ư` and `ơ` always co-occur in Vietnamese. A later explicit `w` on that
 `o` confirms rather than undoes it, so the escape mechanism (`noww`→`now`) and
 English protection are untouched. See `core/tests/uw_style.rs`.
 
+After `h`, `th` or `kh`, a final `uow` gives `uơ` (`thuowr`→thuở, `huow`→huơ).
+Another letter turns it into `ươ`, so `thuowng`→thương still works.
+
 Note: `tw`→`tư` is intentionally **not** supported (in both macOS and Windows) —
 a bare consonant+`w` rule would wreck English words like `swift`, `two`, `twin`.
 Type `uw` for a standalone `ư`.
 
 ## How it works
 
-- A hidden message-only window installs `WH_KEYBOARD_LL` + `WH_MOUSE_LL` and a
-  `EVENT_SYSTEM_FOREGROUND` WinEvent hook on one thread with a `GetMessage` pump.
+- The hook thread (`hook.rs`) owns the engine and installs `WH_KEYBOARD_LL` +
+  `WH_MOUSE_LL`. The window thread (`main.rs`) has a hidden window for the tray,
+  the toggle hotkey and an `EVENT_SYSTEM_FOREGROUND` WinEvent hook. It changes
+  the engine only through a command queue, which the hook empties before each key.
 - Each keydown is classified by `vk.rs` into a neutral `KeyClass`, then fed to
   `TelexEngine::process_key`. The result maps to:
   - `PassThrough` / `WordBreak` → `CallNextHookEx` (let the key through).
@@ -112,10 +117,78 @@ Type `uw` for a standalone `ư`.
   - `Restore` → suppress the key, emit the restore text, then re-inject the
     original word-break key at the end of the batch (injected input queues
     *behind* the original on Windows, so we append it to preserve order).
+- The Japanese pairs (`ActivePair::Compose`) type into the app the same way, but
+  `jpk-compose` corrects the sentence rather than one word. The app always shows
+  exactly what stays, so Enter, Esc, arrows, a click, a shortcut or losing the
+  focus just end the sentence. Letters stay as typed until they can only mean
+  something else, as English does in English + Vietnamese.
+- Tab after Japanese opens the choice list (`overlay.rs`) at the text cursor
+  (`caret.rs`), at the word already shown: Enter keeps it, Tab or ↓ goes to the
+  next one, 1 to 9 or Enter picks, ← → moves to another word, Esc closes.
+  Without Japanese, Tab is the app's. The list ends with the English word (`some`
+  for 染め); a pick is remembered. Shift+Space puts the last word in the other
+  language, or back as it was typed (ì -> `if`).
+- Backspace always deletes exactly one character and changes nothing before it
+  (明日 -> 明). Typing can go on in the middle of a word: `tiế` + `ng` is tiếng.
+- Vietnamese + Japanese follows the Telex settings (Quick Vietnamese, Bỏ dấu sau),
+  and typing the key of a mark again takes it back: `iff` is `if`. Words that are
+  common in English keep their double letter (`off`, `pass`), and a `w` that starts
+  a word stays `w`, because Japanese needs it.
+- In Vietnamese + Japanese, the previous five tokens help resolve ambiguous
+  syllables without removing the other reading. Spaced romaji can split a
+  doubled `t` (`mot te iru`), and a separate `wa` after a word can be the
+  topic particle は. Typing `wa` alone still gives わ.
+  Whole-word `konichiwa` and `konnichiwa` give こんにちは; `konbanwa`
+  gives こんばんは. For Vietnamese, type `too` for `tô`, or press `o`
+  once more (`tooo`) for literal `too`, even after a Japanese word.
+  To evaluate, run `cargo build --release --bin jpk` and then
+  `python tests/vi_eval.py --show 10` from `mixed`. The spaced Japanese sets
+  measure recovery on previously correct conversions, not overall accuracy.
+- In that pair a common English word that is also Japanese or Telex (`use`, `name`,
+  `is`) stays English once the words before it are English (`goes_on_english` in
+  `mixed/src/engine/vi.rs`). Only the words before it count, so a finished word
+  does not change with the next one. `This`, `There`, `If`, `Is` and `Or`
+  are also English as the first word of a sentence; Shift+Space gives Thí and Thể.
+- Finished Japanese stays as it was at the space once a word of the other language
+  follows (`finished_japanese`), and so does a word picked by hand. While more
+  Japanese follows, its kanji can still change. A few short words that can be
+  either (`da`, `he`) stay open.
+- Shift+Space gives back typed letters only where they are an English word: hit by
+  accident after `không` it is just a space.
+- Each new sentence stays as typed until `focus.rs` has said it is not in a
+  password field; there, the pairs do nothing and learn nothing.
 - Self-injected events are tagged `dwExtraInfo = NOVAKEY_MAGIC` and skipped by
   the hook (equivalent of the macOS CGEventSource stateID). We do **not** skip
   all `LLKHF_INJECTED`.
 - The session resets on mouse click and foreground change.
+
+## Language pairs
+
+Choose a pair in the tray menu or Settings: English + Vietnamese (the default),
+English + Japanese, or Vietnamese + Japanese. The Japanese pairs load in the
+background and use about 125 MB of memory. The first time, NovaKey downloads their
+language data (about 14 MB) and switches when it is installed; the active pair
+keeps working meanwhile. The data goes to `%APPDATA%\NovaKey\packs`, with its
+licences in `NOTICES.txt`. Words you pick are remembered in
+`%APPDATA%\NovaKey\user.tsv` and `user-vi.tsv`, on this PC only.
+
+The packs are built by `packs/build_packs.py`. Their versions and SHA-256 hashes
+are in `packs/packs.txt`, which is built into the exe, so nothing else gets
+installed. **The packs are not on the download server yet.** Until they are, test
+with a local one:
+
+```
+python packs/build_packs.py
+python -m http.server 8080 --bind 127.0.0.1 --directory target/packs
+$env:NOVAKEY_PACKS_URL = "http://127.0.0.1:8080"; target\release\novakey.exe
+```
+
+**Licenses…** in Settings shows the notices of the libraries and the language data.
+They are built into the exe, because an update replaces only the exe. After changing
+dependencies or updating Rust, run `packs/exe_notices.py`.
+
+`windows/tests/e2e.ps1` types into its own test windows through the real hook.
+Quit NovaKey before running it.
 
 ## Browser URL-bar autocomplete
 

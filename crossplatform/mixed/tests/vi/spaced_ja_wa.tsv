@@ -1,0 +1,936 @@
+# Japanese typed with a space between words (made by tests/vi_make_spaced_ja.py from tests/holdout_romaji.tsv)
+# The particle は typed "wa".
+kare wa torofuxi- wo takadaka to sashiage ta.	彼はトロフィーを高々と差し上げた。
+watashi wa shitsumonn ni kotae ta deshou ka.	私は質問に答えたでしょうか。
+kaasan wa, onnnadatera ni otoko darake no naka, kensetsugaisha de genbakantoku wo shi te iru.	母さんは、女だてらに男だらけの中、建設会社で現場監督をしている。
+kore wa suki- to ba-bekyu- to pa-texi- wo higaeri de tanoshimu iitokodori no keikaku da.	これはスキーとバーベキューとパーティーを日帰りで楽しむいいとこ取りの計画だ。
+tango wa jojoni fue masu node, komame ni chixekku shi te kudasai.	単語は徐々に増えますので、こまめにチェックしてください。
+gendankai de wa sono mondai nitsuite komento deki mase n.	現段階ではその問題についてコメントできません。
+sonnna amakuchi ni wa nora nai yo.	そんな甘口には乗らないよ。
+kyuukaku wa gokann no hitotsu de aru.	嗅覚は五感の一つである。
+otoshiyori ni wa ikigai ga hitsuyou da.	お年寄りには生きがいが必要だ。
+ressha wa nan ji ni shuppatsu suru ka oshie te kure mase n ka.	列車は何時に出発するか教えてくれませんか。
+ryoushin wa kyouto ni sun de i masu.	両親は京都に住んでいます。
+tabibito wa tsuini sono mokutekichi ni tadoritsui ta.	旅人はついにその目的地にたどり着いた。
+ririku no sai wa, shi-toberuto wo shime naku te wa nara nai.	離陸の際は、シートベルトを締めなくてはならない。
+arashi no nochi ni wa nagi ga kuru.	嵐の後には凪が来る。
+yuugata made ni wa kanojo wa shigoto wo oe te iru deshou.	夕方までには彼女は仕事を終えているでしょう。
+mondai no jinbutsu wa mokka amerika ni taizaichuu de aru.	問題の人物は目下アメリカに滞在中である。
+ashita wa kitto ooame ga furu daro u.	明日はきっと大雨が降るだろう。
+mainichigakkou ni iku tochuu de, watashi wa futsuu, ooku no inu ya neko wo me ni suru.	毎日学校に行く途中で、私は普通、多くの犬や猫を目にする。
+imouto wa sekkachi da kara yoku wasuremono wo suru.	妹はせっかちだからよく忘れ物をする。
+hontou no manshon de wa ari mase n.	本当のマンションではありません。
+bokura wa heishi no furi wo shiyo u yo.	僕らは兵士のふりをしようよ。
+boku wa uma ni not te mi tai.	僕は馬に乗ってみたい。
+boku wa kyashi- ga kiniit te iru.	僕はキャシーが気に入っている。
+boku no tokei wa doko ka guai ga warui.	僕の時計はどこか具合が悪い。
+houmonsha wa kangei suru.	訪問者は歓迎する。
+hentou wa kouteiteki na mono dat ta.	返答は肯定的なものだった。
+kabe wo nut te iru hito wa watashi no otousan da.	壁を塗っている人は私のお父さんだ。
+heya no naka no hitobito wa nani mo iwa nakat ta.	部屋の中の人々は何も言わなかった。
+chichi wa jikan wo muda ni shi nai.	父は時間を無駄にしない。
+chichi wa hansamu na no wo jiman shi te iru.	父はハンサムなのを自慢している。
+fushigi na koto ni, kekkyoku kare wa hontouni shikenn ni goukaku shi ta.	不思議なことに、結局彼は本当に試験に合格した。
+byouki no tame, watashi wa gaikoku he ike nakat ta.	病気のため、私は外国へ行けなかった。
+koori ga usui kara kimi no taijuu de wa muri da.	氷が薄いから君の体重では無理だ。
+hikouki wa tattaima ririku shi mashi ta.	飛行機はたった今離陸しました。
+kanojo wa koi ni miwokogashi te iru.	彼女は恋に身を焦がしている。
+kanojo wa rikou na noni yoku kyoutan suru.	彼女は利口なのによく驚嘆する。
+kanojo wa yuumei na ongakuka no shimo de baiorin sousha to shi te no kunren wo uke ta.	彼女は有名な音楽家の下でバイオリン奏者としての訓練を受けた。
+kanojo wa mainichi baiorin wo hajiku renshuu wo suru.	彼女は毎日バイオリンを弾く練習をする。
+kanojo wa wasuremono wo watasu tame ni kare wo yobimodoshi ta.	彼女は忘れ物を渡すために彼を呼び戻した。
+kanojo wa bungaku kenkyuu suru tsumori de itaria he it ta.	彼女は文学研究するつもりでイタリアへ行った。
+kanojo wa fujin kaihou undou de sekkyokuteki na yakuwari wo shi ta.	彼女は婦人解放運動で積極的な役割をした。
+kanojo wa byouki de nann nen mo ne te i ta you na kao wo shi te i ta.	彼女は病気で何年も寝ていたような顔をしていた。
+kanojo wa hijou ni kashikoi kara sore wo shira nai hazu wa nai.	彼女は非常に賢いからそれを知らないはずはない。
+kanojo wa karera wo atatakaku kangei shi ta.	彼女は彼らを暖かく歓迎した。
+kanojo wa kare no kyuukonn ni make ta.	彼女は彼の求婚に負けた。
+kanojo wa kare nitotte kakegae no naihito da.	彼女は彼にとってかけがえのない人だ。
+kanojo wa hada wo taiyou ni sarasa nakat ta.	彼女は肌を太陽にさらさなかった。
+kanojo wa ikari ni koe wo furuwase te i ta.	彼女は怒りに声を震わせていた。
+kanojo wa musukotachi no seikou wo hokorinishi te iru.	彼女は息子たちの成功を誇りにしている。
+kanojo wa sensei wo miokuri ni eki ni iki mashi ta.	彼女は先生を見送りに駅に行きました。
+kanojo wa mori no naka wo arui ta.	彼女は森の中を歩いた。
+kanojo wa joudan wo io u to doryoku shi ta ga, umaku ika nakat ta.	彼女は冗談を言おうと努力したが、うまくいかなかった。
+kanojo wa hajimete no shousetsu wo shuppan suru no wo omoitodomat ta.	彼女は初めての小説を出版するのを思いとどまった。
+kanojo wa jibunn no iken wo noberu koto ga deki nakat ta.	彼女は自分の意見を述べることができなかった。
+kanojo wa mimi ni ringu wo tsuke te iru.	彼女は耳にリングをつけている。
+kanojo wa watashi wo heya ni manekiire ta.	彼女は私を部屋に招き入れた。
+kanojo wa watashi no moushide wo kyozetsu shi ta.	彼女は私の申し出を拒絶した。
+kanojo wa, kare no arubamu wo mise te kure ta.	彼女は、彼のアルバムを見せてくれた。
+kanojo wa watashi ni sono tegami wo yoma se te kureyo u to shi nakat ta.	彼女は私にその手紙を読ませてくれようとしなかった。
+kanojo wa kodomotachi ni yasashiigoe de hanashikake ta.	彼女は子供たちに優しい声で話しかけた。
+kanojo wa sakuya jisatsu shiyo u to shi ta.	彼女は昨夜自殺しようとした。
+kanojo wa konnyaku shi tara koufuku ni naru deshou.	彼女は婚約したら幸福になるでしょう。
+kanojo wa ima, nyuuinchuu da sou da.	彼女は今、入院中だそうだ。
+kanojo wa koutsuujiko de kioku wo ushinat ta.	彼女は交通事故で記憶を失った。
+kanojo wa sora wo miage ta.	彼女は空を見上げた。
+kanojo wa kyoufu de shisshin shi ta.	彼女は恐怖で失神した。
+kanojo wa kimuzukashii node, kanojo to umaku yat te iku no wa wareware ni wa muzukashii.	彼女は気難しいので、彼女とうまくやっていくのは我々には難しい。
+kanojo wa samusa ni furue ta.	彼女は寒さに震えた。
+kanojo wa natsu ni naru to itsumo furansu he ryokou suru wake de wa nai.	彼女は夏になるといつもフランスへ旅行するわけではない。
+kanojo wa ongaku ga daisukidesu.	彼女は音楽が大好きです。
+kanojo wa oyogi ga umai.	彼女は泳ぎがうまい。
+kanojo wa ro-pu wo shikkari to nigit ta.	彼女はロープをしっかりと握った。
+kanojo wa mou shigoto wo oe mashi ta ka.	彼女はもう仕事を終えましたか。
+kanojo wa mada jikan ga wakari mase n.	彼女はまだ時間が分かりません。
+kanojo wa bure-ki wo kake, soshite kuruma wa, tomat ta.	彼女はブレーキをかけ、そして車は、止まった。
+kanojo wa pa-texi- ni shoutai sa re ta.	彼女はパーティーに招待された。
+kanojo wa tomu ni nido denwa wo ire ta.	彼女はトムに二度電話を入れた。
+kanojo wa doko de hon wo kai mashi ta ka.	彼女はどこで本を買いましたか。
+kanojo wa taipuraita- no keiken wa nai shi, souiu gijutsu mo nai.	彼女はタイプライターの経験はないし、そういう技術もない。
+kanojo wa sono hon wo yoma nakat ta.	彼女はその本を読まなかった。
+kanojo wa sono okurimono ni kansha no kotoba wo nobe ta.	彼女はその贈り物に感謝の言葉を述べた。
+kanojo wa sono koukei wo mi te kyoufu de atozusari shi ta.	彼女はその光景を見て恐怖で後ずさりした。
+kanojo wa sono doa wo oshiake ta.	彼女はそのドアを押し開けた。
+kanojo wa zuttomae ni ie ni kaet te i mashi ta.	彼女はずっと前に家に帰っていました。
+kanojo wa shibaraku no aida koufuku dat ta.	彼女はしばらくの間幸福だった。
+kanojo wa ko-hi- ten de kare ni au yakusoku wo shi ta.	彼女はコーヒー店で彼に会う約束をした。
+kanojo wa itsumo mayoke no omamori wo mot te iru.	彼女はいつも魔除けのお守りを持っている。
+kanojo wa itsumo soko ni iki masu ka.	彼女はいつもそこに行きますか。
+kanojo wa ano fuku wo ki te iru to kirei ni mieru.	彼女はあの服を着ているときれいに見える。
+kanojo no hanashi de wa, nonohana wo sagashi te mori wo arui te i ta no da sou da.	彼女の話では、野の花を探して森を歩いていたのだそうだ。
+kanojo no tanjou pa-texi- wa ashitanoyoru okonawa re masu.	彼女の誕生パーティーは明日の夜行われます。
+kanojo no kotoba wa machigat te i ta.	彼女の言葉は間違っていた。
+kanojo no kao wa ikari de makka dat ta.	彼女の顔は怒りで真っ赤だった。
+kanojo ni wa ketten ga takusann aru ga, soredemo, watashi wa kanojo ga suki da.	彼女には欠点がたくさんあるが、それでも、私は彼女が好きだ。
+kanojo ga rikon shi ta toiu shirase wa, taihenn omoigakenai koto dat ta.	彼女が離婚したという知らせは、大変思いがけないことだった。
+kare wo otozure ta toki, kare wa ie ni i nakat ta.	彼を訪れたとき、彼は家にいなかった。
+karera wa futago da ga, kyoutsuu no kyoumi ga hotondo nai.	彼らは双子だが、共通の興味がほとんどない。
+karera wa yuden wo keiei shi te i ta.	彼らは油田を経営していた。
+karera wa hodou no yuki wo shaberu de kataduke te i ta.	彼らは歩道の雪をシャベルで片付けていた。
+karera wa kare wo hatarakase ta.	彼らは彼を働かせた。
+karera wa kare ga sore wo kaiketsu suru noni te wo kashi te iru ga, sorenishitemo nanmon da.	彼らは彼がそれを解決するのに手を貸しているが、それにしても難問だ。
+karera wa tanaka shi wo chi-mu no shushou ni eran da.	彼らは田中氏をチームの主将に選んだ。
+karera wa tairyou no kokumotsu wo takuwae te iru.	彼らは大量の穀物を蓄えている。
+karera wa kawa de oyoi de mase n.	彼らは川で泳いでません。
+karera wa shinseifu wo juritsu shi ta.	彼らは新政府を樹立した。
+karera wa shakaiteki kouryuu no shouchou wo sukoshi ushinat ta.	彼らは社会的交流の象徴を少し失った。
+karera wa watashi no chichi wo yoku shit te iru.	彼らは私の父をよく知っている。
+karera wa kinou kanojo no ie no soba wo toorikakat ta.	彼らは昨日彼女の家のそばを通りかかった。
+karera wa ayamat ta ni chigai nai.	彼らは誤ったに違いない。
+karera wa kuusho ni kinyuu shi mashi ta.	彼らは空所に記入しました。
+karera wa mina hataraka naku te mo tabe te ikeru hitotachi da.	彼らは皆働かなくても食べていける人たちだ。
+karera wa yamuwoezu shuppatsu wo enki shi ta.	彼らはやむを得ず出発を延期した。
+karera wa pikunikku no uchiawase wo shi ta.	彼らはピクニックの打ち合わせをした。
+karera wa tattaima tsui ta.	彼らはたった今ついた。
+karera wa soushita koto de tsuyoku hinan wo abi ta.	彼らはそうしたことで強く非難を浴びた。
+karera wa, himejijou ni iku.	彼らは、姫路城に行く。
+karera no kekkonshiki wa sono chihou no shuukann ni shitagat te okonawa re ta.	彼らの結婚式はその地方の習慣に従って行われた。
+karera ga machigat te iru no wa iumademonai koto da.	彼らが間違っているのは言うまでもないことだ。
+kare wa goumann ni naru keikou ga aru.	彼は傲慢になる傾向がある。
+kare wa rippa na koten gakusha desu.	彼は立派な古典学者です。
+kare wa yuubinkyoku kara sankenme ni sun de iru.	彼は郵便局から三軒目に住んでいる。
+kare wa yuujin kara kin wo kari ta.	彼は友人から金を借りた。
+kare wa yakyuu wo suru to naru to dare ni mo otora nai.	彼は野球をするとなると誰にも劣らない。
+kare wa damat ta mama dat ta.	彼は黙ったままだった。
+kare wa nemut te iru.	彼は眠っている。
+kare wa maitsuki kanarazu hahaoya ni tegami wo kaku.	彼は毎月必ず母親に手紙を書く。
+kare wa boku no iu koto ga kikoe nai furi wo shi ta.	彼は僕の言うことが聞こえないふりをした。
+kanojo wa wakare ta otto ni akachan wo makase ta.	彼女は別れた夫に赤ちゃんを任せた。
+kare wa fukusou ni wa mutonjaku desu.	彼は服装には無頓着です。
+kare wa chichioya no shi no shokku kara tachinaot ta.	彼は父親の死のショックから立ち直った。
+kare wa fuyoujou ga tatat te ima nyuuin shi te iru.	彼は不養生がたたって今入院している。
+kare wa byouki no hazu ga nai.	彼は病気のはずがない。
+kare wa kanarazu sono keikaku wo tassei suru daro u.	彼は必ずその計画を達成するだろう。
+kare wa tsukarehate te shimatta.	彼は疲れ果ててしまった。
+kare wa kanojo no ryouude no joubu wo tsukan da.	彼は彼女の両腕の上部をつかんだ。
+kare wa kanojo no koto wo ki ni shi te iru.	彼は彼女のことを気にしている。
+kare wa kanojo ni amari fusawashii ningen de wa nai.	彼は彼女にあまりふさわしい人間ではない。
+kare wa karera nitaishite fukai nikushimi wo dai ta.	彼は彼らに対して深い憎しみを抱いた。
+kare wa happoubijin da.	彼は八方美人だ。
+kare wa toshi wo tot te mukashi no meisei wo ushinat te shimatta.	彼は年を取って昔の名声を失ってしまった。
+kare wa nihongo no hanashikata wo karera ni oshie masu.	彼は日本語の話し方を彼らに教えます。
+kare wa muzukashii kaotsuki wo shi te i ta.	彼は難しい顔つきをしていた。
+kare wa doubutsu nitsuite ookunokoto wo shit te i masu.	彼は動物について多くのことを知っています。
+kare wa nusuma re ta saifu wo torikaeshi ta.	彼は盗まれた財布を取り返した。
+kare wa toshikeikaku no bunnya no senmonka da.	彼は都市計画の分野の専門家だ。
+kare wa nagaku taizai deki mase n.	彼は長く滞在できません。
+kare wa chuugoku no jijou ni tsuuji te iru.	彼は中国の事情に通じている。
+kare wa daitouryou senkyo ni shutsuba shi nai koto ni kime ta.	彼は大統領選挙に出馬しないことに決めた。
+kare wa daigaku de kokubungaku wo senkou wo shi ta.	彼は大学で国文学を専攻をした。
+kare wa tabun shippai suru daro u.	彼は多分失敗するだろう。
+kare wa ikiwokoroshi te mimamot ta.	彼は息を殺して見守った。
+kare wa hayaku ne ta.	彼は早く寝た。
+kare wa zentoaku no kubetsu ga wakaranai.	彼は善と悪の区別がわからない。
+kare wa sengetsu irai byouki da sou desu.	彼は先月以来病気だそうです。
+kare wa shoujikimono na node uso wa tsuke nai.	彼は正直者なので嘘はつけない。
+kare wa seikou wo netsubou shi te iru.	彼は成功を熱望している。
+kare wa shinsetsu sou ni mieru ga jissaiha kimuzukashii.	彼は親切そうに見えるが実際は気難しい。
+kare wa atarashii seikyuuhouhou nitsuite watashitachi ni setsumei shi te kure ta.	彼は新しい請求方法について私たちに説明してくれた。
+kare wa shinrai dekiru hito de wa nai.	彼は信頼できる人ではない。
+kare wa joubu dat ta sou desu.	彼は丈夫だったそうです。
+kare wa shoubai wo yari ta gat te iru.	彼は商売をやりたがっている。
+kare wa shuppatsu wo enki suru you ni teian shi ta.	彼は出発を延期するように提案した。
+kare wa owari no kotoba ni seishonokotoba wo innyou shi ta.	彼は終わりの言葉に聖書の言葉を引用した。
+kare wa te wo sashidashi, watashi wa sore wo nigit ta.	彼は手を差し出し、私はそれを握った。
+kare wa wakai keredo rikou da.	彼は若いけれど利口だ。
+kare wa jibun jishinn ni kansuru bubun wa kakushi te iwa nakat ta.	彼は自分自身に関する部分は隠して言わなかった。
+kare wa jibunn no seikou wo, yoi kyouiku wo uke ta koto ni yoru to kangae ta.	彼は自分の成功を、良い教育を受けたことによると考えた。
+kare wa jibunn no kenkou wo gisei ni shi te kanemochi ni nari mashi ta.	彼は自分の健康を犠牲にして金持ちになりました。
+kare wa jibunn ni tsui te uso wo it te i masu.	彼は自分について嘘を言っています。
+kare wa jitensha ni not te i masu.	彼は自転車に乗っています。
+kare wa jikan genshu wo jimann ni shi te i ta.	彼は時間厳守を自慢にしていた。
+kare wa shikenn no junbi wo suru noni isogashii.	彼は試験の準備をするのに忙しい。
+kare wa watashi wo jitto mitsume ta.	彼は私をじっと見つめた。
+kare wa watashi no bai no kyuuryou wo kasegu.	彼は私の倍の給料を稼ぐ。
+kare wa watashi no tokei wo shuuri shi te kure ta.	彼は私の時計を修理してくれた。
+kare wa watashi ni shougo ni koko he kuru you ni it ta.	彼は私に正午にここへ来るように言った。
+kare wa watashi ni akutai wo abisekake ta.	彼は私に悪態を浴びせかけた。
+kare wa watashitachi ni tsukue to benchi wo futatsu tsukut te kure ta.	彼は私たちに机とベンチを二つ作ってくれた。
+kare wa watashi ga yat ta koto wo hinan shi ta.	彼は私がやったことを非難した。
+kare wa shigoto no susumekata nitsuite meikaku na kangae wo mot te i nai.	彼は仕事の進め方について明確な考えを持っていない。
+kare wa sakuryaku de yakushoku kara oidasa re ta.	彼は策略で役職から追い出された。
+kare wa zaisei ue konnnann ni ochiit te iru.	彼は財政上困難に陥っている。
+kare wa komat ta koto ni naru daro u to yosou shi te iru.	彼は困ったことになるだろうと予想している。
+kare wa ima komat te iru.	彼は今困っている。
+kare wa kuro zukume no fukusou wo shi te i ta.	彼は黒ずくめの服装をしていた。
+kare wa araarashii sakka- no shiai no aida, tetsunobou de nagura re ta.	彼は荒々しいサッカーの試合の間、鉄の棒で殴られた。
+kare wa kouen wo arui te i te guuzen kyuuyuu ni deat ta.	彼は公園を歩いていて偶然旧友に出会った。
+kare wa korai mare na ookagakusha de aru.	彼は古来まれな大科学者である。
+kare wa kenkou wo gisei ni shi te sore wo shi ta.	彼は健康を犠牲にしてそれをした。
+kare wa kesshite asahayaku oki nai.	彼は決して朝早く起きない。
+kare wa keikan wo miru to nigedashi ta.	彼は警官を見ると逃げ出した。
+kare wa kanemochi rashii.	彼は金持ちらしい。
+kare wa kyuu ni tachidomat ta.	彼は急に立ち止まった。
+kare wa gakkou wo sotsugyou shi ta toki, mou shuushoku ga kimat te i ta.	彼は学校を卒業したとき、もう就職が決まっていた。
+kare wa kaidan wo agat ta.	彼は階段を上がった。
+kare wa kaigou wo kesseki shi ta.	彼は会合を欠席した。
+kare wa kako no kurushiiseikatsu wo mokusou shi ta.	彼は過去の苦しい生活を黙想した。
+kare wa nani wo shidekaso u to shi te iru no daro u.	彼は何をしでかそうとしているのだろう。
+kare wa ongakuka to shi te miwotate ta.	彼は音楽家として身を立てた。
+kare wa enzetsu de seifunoseisaku wo kougeki shi ta.	彼は演説で政府の政策を攻撃した。
+kare wa eigo mo furansugo mo hanase nai.	彼は英語もフランス語も話せない。
+kare wa undoushinkei ga batsugun da.	彼は運動神経が抜群だ。
+kare wa ichinichijuu tenisu wo shi ta.	彼は一日中テニスをした。
+kare wa isshokenmei benkyou shi ta, sou de nakat tara, shikenn ni ochi te i ta daro u.	彼は一所懸命勉強した、そうでなかったら、試験に落ちていただろう。
+kare wa anraku na seikatsu wo shi te iru.	彼は安楽な生活をしている。
+kare wa rondon he mukat te shuppatsu shi ta.	彼はロンドンへ向かって出発した。
+kare wa yarite da to omou.	彼はやり手だと思う。
+kare wa mou imagoro made ni wa owat te iru hazu da.	彼はもう今ごろまでには終わっているはずだ。
+kare wa mada ko nai.	彼はまだ来ない。
+kare wa fuxajixi rironn no kenkyuu ni bottou shi te i masu.	彼はファジィ理論の研究に没頭しています。
+kare wa pianisuto ni naru tame ni mainichi piano no renshuu wo shi te iru.	彼はピアニストになるために毎日ピアノの練習をしている。
+kare wa totemo fuchuui na node machigat ta ressha ni not te shimatta.	彼はとても不注意なので間違った列車に乗ってしまった。
+kare wa tenisu ga suki de wa ari mase n.	彼はテニスが好きではありません。
+kare wa tada yashinn ni ugokasa re te iru dake da.	彼はただ野心に動かされているだけだ。
+kare wa sonnna koto wo iu hodo oroka de wa nakat ta.	彼はそんなことを言うほど愚かではなかった。
+kare wa sore nitsuite hanashi ta.	彼はそれについて話した。
+kare wa sono mondai wo toku noni juubunn na hodo ni rikou da.	彼はその問題を解くのに十分なほどに利口だ。
+kare wa sono hanzai no kyouaku sei ni kidui te i nakat ta.	彼はその犯罪の凶悪性に気づいていなかった。
+kare wa sono shounenn ni nakenashi no kin wo yat ta.	彼はその少年になけなしの金をやった。
+kare wa sono jijitsu wo watashi ni kakushi te oi ta.	彼はその事実を私に隠しておいた。
+kare wa sono shigoto ni mui te i nai.	彼はその仕事に向いていない。
+kare wa sono keikaku wo shien suru enzetsu wo shi ta.	彼はその計画を支援する演説をした。
+kare wa sono kaisha ni shoku wo motome ta.	彼はその会社に職を求めた。
+kare wa sou it ta kamo shire nai.	彼はそう言ったかもしれない。
+kare wa supaida to hanmei shi ta.	彼はスパイだと判明した。
+kare wa sugu ni tomu ni oitsuku deshou.	彼はすぐにトムに追いつくでしょう。
+kare wa shibashiba yofuke made dokusho suru.	彼はしばしば夜更けまで読書する。
+kare wa konpyu-ta- ni seitsuu shi te iru.	彼はコンピューターに精通している。
+kare wa oishiishokuji wo dashi te kureru basho ni chokkou shi ta.	彼はおいしい食事を出してくれる場所に直行した。
+kare wa iwayuru tatakiage no hito da.	彼はいわゆるたたき上げの人だ。
+kare wa ikutsu ka no jouhou wo atsume ta.	彼はいくつかの情報を集めた。
+kare wa arayuru ten de anata yori otot te iru.	彼はあらゆる点であなたより劣っている。
+kare wa, watashi no teian wo kyozetsu shi ta.	彼は、私の提案を拒絶した。
+kare no zenreki nitsuite watashitachi wa chousa shi ta.	彼の前歴について私たちは調査した。
+kare no shikin wa i tsu naku naru to omoi masu ka.	彼の資金はいつなくなると思いますか。
+kare no kenkyuu wa iwayuru jijitsu ni motodui te iru.	彼の研究はいわゆる事実に基づいている。
+kare no mune wa kitai ni hazun da.	彼の胸は期待に弾んだ。
+kare no hitai wa ase mamire dat ta.	彼の額は汗まみれだった。
+kare no ie wa chiisaku te furukat ta.	彼の家は小さくて古かった。
+kare no ikenn ni wa tsuyoi eikyouryoku ga aru.	彼の意見には強い影響力がある。
+kare no tokoro he iku tabi ni kare wa benkyou shi te i ta.	彼のところへ行くたびに彼は勉強していた。
+kare ni watashi no eigo wa tsuuji nakat ta.	彼に私の英語は通じなかった。
+kare ni wa souridaijinn ni nari tai toiu yashin ga at ta.	彼には総理大臣になりたいという野心があった。
+kare ni wa kyuuryou no hoka ni sukoshi shuunyuu ga aru.	彼には給料の他に少し収入がある。
+kare ni wa kanari geijutsuteki na soshitsu ga aru.	彼にはかなり芸術的な素質がある。
+kare ga shujutsu suru ka dou ka wa, ishoku suru zouki no teikyou shidai da.	彼が手術するかどうかは、移植する臓器の提供次第だ。
+kare ga iki ta gat te iru no wa ejiputo da.	彼が行きたがっているのはエジプトだ。
+kare ga nani wo io u to shinnyou shi te wa ike nai.	彼が何を言おうと信用してはいけない。
+kare ga kono koto wo shira nai to wa odoroki da.	彼がこのことを知らないとは驚きだ。
+kare ga annnani hayaku shuppatsu shi ta no wa kenmei dat ta.	彼があんなに早く出発したのは賢明だった。
+hannnin wa hitojichi wo kaihou shi nakat ta.	犯人は人質を解放しなかった。
+hatsumei wa iwaba hitsuyou kara umareru no da.	発明はいわば必要から生まれるのだ。
+tsuyu rashiku sora wa donnyori shi te iru.	梅雨らしく空はどんよりしている。
+uma wa yakunitatsu doubutsu desu.	馬は役に立つ動物です。
+nintai wa seikou ni wa toriwake hitsuyou de aru.	忍耐は成功にはとりわけ必要である。
+nichiyoubi wa nichiyou to tanshuku suru.	日曜日は日曜と短縮する。
+nihon wa ooku no jidousha wo gaikoku he yushutsu shi te iru.	日本は多くの自動車を外国へ輸出している。
+nihonn no kikou wa odayaka de aru.	日本の気候は穏やかである。
+nihon to igirisu de wa dochira ga ookii no desu ka.	日本とイギリスではどちらが大きいのですか。
+higashizun da node watashitachi wa minnna ka he mukat ta.	日が沈んだので私たちはみんな家へ向かった。
+futa dai bunmei wa yukkuri to suitai shi ta.	二大文明はゆっくりと衰退した。
+dousha wa watashi no ani ga keiei shi te iru.	同社は私の兄が経営している。
+doubutsu no naka ni wa raionn no you ni niku wo taberu doubutsu mo iru.	動物の中にはライオンのように肉を食べる動物もいる。
+touten wa ot te oshirase suru made heitenn itashi masu.	当店は追ってお知らせするまで閉店いたします。
+touji wa shuunyuu ga sukunaku, jibunn no shuunyuu dake de wa seikatsu deki nakat ta.	当時は収入が少なく、自分の収入だけでは生活できなかった。
+toukyou de wa, takushi- no untenshu de mo michi ni mayou koto ga yoku aru sou desu.	東京では、タクシーの運転手でも道に迷うことがよくあるそうです。
+fuyu ni wa sonnna takai yama ni nobora nai hou ga ii yo.	冬にはそんな高い山に登らないほうがいいよ。
+denwa wa benri na mono de aru.	電話は便利なものである。
+mise wa ginkou no mukai ni aru.	店は銀行の向かいにある。
+tekisetsu na daietto to undou wa tomoni kenkou nitotte juuyou da.	適切なダイエットと運動はともに健康にとって重要だ。
+tori wa mure wo nashi te ton de i ta.	鳥は群れをなして飛んでいた。
+machi wa nemut te i ta.	町は眠っていた。
+hiru no nochi ni wa kanarazu yoru ga yat te kuru.	昼の後には必ず夜がやってくる。
+okure ta no wa akutenkou no sei de aru.	遅れたのは悪天候のせいである。
+jimen wa yuki de oowa re te iru.	地面は雪で覆われている。
+jimoto no keisatsu wa koutsuuihann ni wa totemokibishii.	地元の警察は交通違反にはとても厳しい。
+chiiki keikaku wa juuminn no hantai ni chokumen shi te iru.	地域計画は住民の反対に直面している。
+nedan wa ikura desu ka.	値段はいくらですか。
+daibubunn no nihonsha wa shinrai dekiru.	大部分の日本車は信頼できる。
+daijin wa sono kenchikukeikaku wo mitome ta.	大臣はその建築計画を認めた。
+taizai wa ikaga deshi ta ka.	滞在はいかがでしたか。
+taiyou wa ima shizumu tokoro da.	太陽は今沈むところだ。
+taninn no kenri wo fuminijit te wa ike nai.	他人の権利を踏みにじってはいけない。
+mensetsu wa dou deshi ta ka.	面接はどうでしたか。
+musuko ga shikenn ni goukaku shi ta node ryoushin wa hijou ni yorokon da.	息子が試験に合格したので両親は非常に喜んだ。
+mado kara te wo dashi te wa ike mase n.	窓から手を出してはいけません。
+sofu wa sutekki ga nai to aruke nai.	祖父はステッキがないと歩けない。
+sensei wa watashitachi ni takusann no shukudai wo dashi ta.	先生は私たちにたくさんの宿題を出した。
+sensei no hanashi de wa kanojo wa nyuuin shi ta sou da.	先生の話では彼女は入院したそうだ。
+sekishoku wa ryuukou shi te i nai.	赤色は流行していない。
+shizuka ni, jugyouchuu ni shabet te wa ike mase n.	静かに、授業中にしゃべってはいけません。
+seikou no mikomi wa nai.	成功の見込みはない。
+suugaku wa, aruba-to no ichiban suki na kamoku da.	数学は、アルバートの一番好きな科目だ。
+ningen wa mizukara wo mamoru tame ni juukyo wo kouan shi ta.	人間は自らを守るために住居を考案した。
+hito wa jibunn ni chuujitsu de aru beki da.	人は自分に忠実であるべきだ。
+oyako no naka de mo kinsen wa tanin.	親子の中でも金銭は他人。
+kami wa banbutsu no kongen de aru.	神は万物の根源である。
+shinpannnohantei wa zettai da.	審判の判定は絶対だ。
+jouyaku wa gensuibaku no shiyou wo kinshi shi te iru.	条約は原水爆の使用を禁止している。
+shouko wa sorot ta. aribai ga nai koto wo awase te kangaeru to, kare ga hannninn ni chigai nai.	証拠は揃った。アリバイがないことを合わせて考えると、彼が犯人に違いない。
+shounen wa shoujo to ude wo kun da.	少年は少女と腕を組んだ。
+shousuuminzoku tachi wa henkenn ya hinkonn nado, iroiro na koto to tatakat te iru.	少数民族たちは偏見や貧困など、いろいろなことと戦っている。
+sukunakutomo chizu gurai wa aru daro u.	少なくとも地図ぐらいはあるだろう。
+kogitte wa hito ni okane wo harau hitotsu no houhou desu.	小切手は人にお金を払う一つの方法です。
+atsui hi ni mizu wa hayaku jouhatsu suru.	暑い日に水は早く蒸発する。
+shukudai wa mou owari mashi ta ka.	宿題はもう終わりましたか。
+juutakubusoku wa shinkoku da.	住宅不足は深刻だ。
+aki wa inaka wo yukkuri aruku no ni saiteki no kisetsu de aru koto wa iumademonai.	秋は田舎をゆっくり歩くのに最適の季節であることは言うまでもない。
+shuunyuu ga ooi okage de kare wa anraku ni sugose ta.	収入が多いおかげで彼は安楽に過ごせた。
+shujinkou wa, honnnosaigo de shin da.	主人公は、本の最後で死んだ。
+wakaihito ni yoku aru koto da ga, kare wa kenkou ni amari chuui shi nai.	若い人によくあることだが、彼は健康にあまり注意しない。
+kuruma wa ikkini supi-do wo age te torakku wo oikoshi ta.	車は一気にスピードを上げてトラックを追い越した。
+shakaiteki na shuukan wa kuni ni yot te ooini kotonaru.	社会的な習慣は国によって大いに異なる。
+jissaiha kuro wa iro de wa nai. sore wa iro ga kake te iru koto de aru.	実際は黒は色ではない。それは色がかけていることである。
+jidousha wa kougyouseihin de ari, shokuryou wa nousakubutsu de aru.	自動車は工業製品であり、食料は農作物である。
+tokidoki watashitachi wa doraibu ni dekakeru.	時々私たちはドライブに出かける。
+jikan wo mamoru koto wa daiji de aru.	時間を守ることは大事である。
+shijin ki-tsu wa romanha ni zokusuru.	詩人キーツはロマン派に属する。
+watashi wa kegawa no ko-to ni hoo yose, sore ga kaeru hi wo yumemi ta.	私は毛皮のコートに頬寄せ、それが買える日を夢見た。
+watashi wa mainichi aruki masu.	私は毎日歩きます。
+watashi wa hon wo yon de iru deshou.	私は本を読んでいるでしょう。
+watashi wa benkyou suru tame ni amerika ni it ta.	私は勉強するためにアメリカに行った。
+watashi wa chichi no shigoto wo shi nakere ba nara nai.	私は父の仕事をしなければならない。
+watashi wa kanarazu kono mondai wo kaiketsu suru.	私は必ずこの問題を解決する。
+watashi wa kanojo wo pa-texi- ni manei tara dou ka to kare ni teian shi ta.	私は彼女をパーティーに招いたらどうかと彼に提案した。
+watashi wa kanojo no anpi ga shinpai deshi ta.	私は彼女の安否が心配でした。
+watashi wa kanojo ga eigo wo ryuuchou ni hanasu no wo kii ta.	私は彼女が英語を流暢に話すのを聞いた。
+watashi wa karera ga shiharai wo wasure te iru noni hara wo tate te iru.	私は彼らが支払いを忘れているのに腹を立てている。
+watashi wa kare no tanjoubipa-texi- ni ike nakat ta.	私は彼の誕生日パーティーに行けなかった。
+watashi wa kare no kotoba wo zenzen shinji nakat ta.	私は彼の言葉を全然信じなかった。
+watashi wa kare no okaasan ga kare wo shikaru no wo mi ta.	私は彼のお母さんが彼を叱るのを見た。
+watashi wa kare ni sore wo himitsu ni shi te oku to yakusoku shi ta.	私は彼にそれを秘密にしておくと約束した。
+watashi wa kare to kyouryoku shi ta.	私は彼と協力した。
+watashi wa kare ga seikou suru to omoi masu.	私は彼が成功すると思います。
+watashi wa kare ga mada iki te iru no ka wo tashikame ta.	私は彼がまだ生きているのかを確かめた。
+watashi wa toshiyori da ga, kimi wa madawakai.	私は年寄りだが、君はまだ若い。
+watashi wa tekitou na kotae wo sagashimotome ta.	私は適当な答えを探し求めた。
+watashi wa choushokunomae ni renshuu wo suru no ga shuukann ni nat te iru.	私は朝食の前に練習をするのが習慣になっている。
+watashi wa tashou gaikoku eiga ni kyoumi ga aru.	私は多少外国映画に興味がある。
+watashi wa hayaoki no shuukan wo tsuke ne ba nara nai.	私は早起きの習慣をつけねばならない。
+watashi wa tadashii to omot ta koto wa nandemo suru.	私は正しいと思ったことは何でもする。
+watashi wa sukoshi mo sore wo utagawa nai.	私は少しもそれを疑わない。
+watashi wa dekakeru koto ni ki ga kawari, ie ni i ta.	私は出かけることに気が変わり、家にいた。
+watashi wa tegami wo morau to kimat te sugu henji wo kaku koto ni shi te iru.	私は手紙をもらうと決まってすぐ返事を書くことにしている。
+watashi wa jibunn no shi ta koto wo warukat ta to omowa nai.	私は自分のしたことを悪かったと思わない。
+watashi wa tokidoki, watashi no ofuxisu kara nigedashi te ko-hi- wo nomi masu.	私は時々、私のオフィスから逃げ出してコーヒーを飲みます。
+watashi wa watashi no nimotsu wo seikyuu shi ta.	私は私の荷物を請求した。
+watashi wa sakubann yakyuu no shiai wo mi ta.	私は昨晩野球の試合を見た。
+watashi wa kinou toni- kunn no ie wo otozure ta.	私は昨日トニー君の家を訪れた。
+watashi wa fut te mo tet te mo inu wo sanpo ni tsureteit te yaru.	私は降っても照っても犬を散歩に連れて行ってやる。
+watashi wa gogo zutto hon wo yon de i masu.	私は午後ずっと本を読んでいます。
+watashi wa kimi no mujitsu wo juubun kakushin shi te iru.	私は君の無実を十分確信している。
+watashi wa guuzen densha no naka de kyuuyuu ni deat ta.	私は偶然電車の中で旧友に出会った。
+watashi wa kaban to kasa wo ichijiazukari shitsu ni azuke ta.	私は鞄と傘を一時預かり室に預けた。
+watashi wa ie no naka wo mimawashi ta.	私は家の中を見回した。
+watashi wa nani mo iwa nakat ta, soshite sono koto de kare wa issou gekido shi ta.	私は何も言わなかった、そしてそのことで彼は一層激怒した。
+watashi wa tooku ni kanojo no sugata wo mitsuke ta.	私は遠くに彼女の姿を見つけた。
+watashi no eigo de wa hanashi ga tsuuji nai no de wa nai ka to omoi masu.	私の英語では話が通じないのではないかと思います。
+watashi wa ichido mo yo-roppa he it ta koto ga ari mase n.	私は一度もヨーロッパへ行ったことがありません。
+watashi wa mousukoshi de yuushou suru tokoro dat ta.	私はもう少しで優勝するところだった。
+watashi wa mamonaku anata ni saikai dekire ba to omot te i masu.	私はまもなくあなたに再会できればと思っています。
+watashi wa pen wo mot te iru.	私はペンを持っている。
+watashi wa piza wo tarafuku tabe ta.	私はピザをたらふく食べた。
+watashi wa pa-texi- de kare ni ai tai to omot te i ta no da ga.	私はパーティーで彼に会いたいと思っていたのだが。
+watashi wa totemo isogashii node, anata wo tetsudau koto ga deki nai.	私はとても忙しいので、あなたを手伝うことができない。
+watashi wa te-buru no shimo ni kakure ta.	私はテーブルの下に隠れた。
+watashi wa sore wo ashitanogogo made ni oe masu.	私はそれを明日の午後までに終えます。
+watashi wa sore ga dekiru.	私はそれができる。
+watashi wa sono tango wo anki naka da.	私はその単語を暗記中だ。
+watashi wa sono eigo benron taikai ni sanka shi mashi ta.	私はその英語弁論大会に参加しました。
+watashi wa sono koto nitsuite kanojo to giron shi ta.	私はそのことについて彼女と議論した。
+watashi wa jon ga mot te iru no to onaji gita- ga hoshii.	私はジョンが持っているのと同じギターが欲しい。
+watashi wa kono heya wo igokochi yoku shiyo u.	私はこの部屋を居心地よくしよう。
+watashi wa kono konekotachi wo neko no suki na hito ni wa dare ni demo age masu.	私はこの子猫たちを猫の好きな人には誰にでもあげます。
+watashi wa kurasu no naka de sainenchou de aru.	私はクラスの中で最年長である。
+watashi wa ka-ten wo akehanashi ta.	私はカーテンを開け放した。
+watashi wa usagi no sewa wo shi nakere ba nara nai.	私はウサギの世話をしなければならない。
+watashi wa itsu demo anata no otetsudai wo shi masu.	私はいつでもあなたのお手伝いをします。
+watashi wa amerika ni ika nakere ba nara nakat ta.	私はアメリカに行かなければならなかった。
+watashi wa anata ni kotae wo oshie te ageyou to shi te iru tokoro desu.	私はあなたに答えを教えてあげようとしているところです。
+watashi wa, fuukei no utsukushi sa nitsuite, nobe ta.	私は、風景の美しさについて、述べた。
+watashi wa, kono atsui tenki nikenkigasashite i masu.	私は、この暑い天気に嫌気が差しています。
+watashi no haha wa seiji ni mukanshin de aru.	私の母は政治に無関心である。
+watashi no chichi wa ryuukann ni kakat te iru.	私の父は流感にかかっている。
+watashi no chichi wa takusann no hon wo mot te i masu.	私の父はたくさんの本を持っています。
+watashi no shit te iru kagiri de wa, kanojo wa mada kekkon shi te i mase n.	私の知っている限りでは、彼女はまだ結婚していません。
+watashi no shokugyou wa keisatsukan desu.	私の職業は警察官です。
+watashi no shumi wa gita- wo hajiku koto desu.	私の趣味はギターを弾くことです。
+watashi no ani wa shikenn no kekka ni ooyorokobi deshi ta.	私の兄は試験の結果に大喜びでした。
+watashi no megane wa doko ni ari masu ka.	私のメガネはどこにありますか。
+watashi no ko-to ni wa ana ga hirai te iru.	私のコートには穴が開いている。
+watashi ni kansuru kagiri de wa kare no teiann ni wa sansei deki nai.	私に関する限りでは彼の提案には賛成できない。
+watashi ni wa kare wa shoujiki na you ni omowa reru.	私には彼は正直なように思われる。
+watashi ni wa kyonenn yori ooku no okane ga ari masu.	私には去年より多くのお金があります。
+watashi ni wa igirisu ni sumu yuujin ga iru.	私にはイギリスに住む友人がいる。
+watashi to shi te wa, hantai shi mase n.	私としては、反対しません。
+watashitachi wa youi wo shi ta.	私たちは用意をした。
+watashitachi wa houshuu no koto wo gokai shi te i ta.	私たちは報酬のことを誤解していた。
+watashitachi wa daichi ga yureru no wo kanji ta.	私たちは大地が揺れるのを感じた。
+watashitachi wa shougo ni hataraku no wo tome ta.	私たちは正午に働くのを止めた。
+watashitachi wa saka wo agat tari sagat tari shi nakere ba nara nakat ta.	私たちは坂を上がったり下がったりしなければならなかった。
+watashitachi wa kewashiiyama wo nobot ta.	私たちは険しい山を登った。
+watashitachi wa gakkoudeeigo wo narai masu.	私たちは学校で英語を習います。
+watashitachi wa issho ni, tsugi no eki made arui ta.	私たちは一緒に、次の駅まで歩いた。
+watashitachi wa shibashiba, amerika wo jiyuu no kuni to yobu.	私たちはしばしば、アメリカを自由の国と呼ぶ。
+watashitachi no seikatsu wa gaikoku kara yunyuu sa re ta sekiyu ni ookiku izon shi te iru.	私たちの生活は外国から輸入された石油に大きく依存している。
+watashitachi no gakkou wa kodakaioka no kami ni ari masu.	私たちの学校は小高い丘の上にあります。
+watashitachi ga sekai no mirai wo kangaeru koto wa taisetsu da.	私たちが世界の未来を考えることは大切だ。
+watashi ga iku koto ni shishou wa nani mo ari mase n.	私が行くことに支障は何もありません。
+kodomojidai no koto wa shidaini omoidasa naku naru.	子供時代のことは次第に思い出さなくなる。
+kodomo wa terebi wo miru no ga suki desu.	子供はテレビを見るのが好きです。
+kodomo ni wa koufuku na kateikankyou ga hitsuyou da.	子供には幸福な家庭環境が必要だ。
+shisai wa karera wo fuufu de aru to sengen shi ta.	司祭は彼らを夫婦であると宣言した。
+shigoto wo shi ta nochi de, watashi wa sanpo ni de ta.	仕事をした後で、私は散歩に出た。
+shigoto ga jinsei no mokuteki de nai no wa choudo asobi ga jinsei no mokuteki de nai no to onaji de aru.	仕事が人生の目的でないのはちょうど遊びが人生の目的でないのと同じである。
+nokorijikan wa hotondo nai.	残り時間はほとんどない。
+sanchou kara hinode wo miru no wa yorokobi da.	山頂から日の出を見るのは喜びだ。
+sakunenn no tekkou seisan wa suitei oku tonn ni tasshi ta.	昨年の鉄鋼生産は推定億トンに達した。
+kinou wa totemo sewashikat ta n da.	昨日はとても忙しかったんだ。
+saisho, kare wa zenzenn eigo ga hanase nakat ta.	最初、彼は全然英語が話せなかった。
+konnya wa gaishutsu suru ki ni nare nai n da.	今夜は外出する気になれないんだ。
+kotoshi wa sakunenn yori jiko ga het ta.	今年は昨年より事故が減った。
+kyou wa atsui kara umi de oyogeru yo.	今日は暑いから海で泳げるよ。
+kyou wa kinou hodo mushiatsuku nai.	今日は昨日ほど蒸し暑くない。
+kyou wa hidoku warui tenki da.	今日はひどく悪い天気だ。
+kyounogogo wa hima desu ka.	今日の午後は暇ですか。
+ima wa genkin wo mochiawase te i nai.	今は現金を持ち合わせていない。
+koushanai de wa hashit te wa ike mase n.	校舎内では走ってはいけません。
+kouunn ni mo kare wa shina nakat ta.	幸運にも彼は死ななかった。
+koushou ga shippai shi ta no wa kare no sei da.	交渉が失敗したのは彼のせいだ。
+gogo wa gai he de taku nai.	午後は外へ出たくない。
+kodai no tenmongakusha wa, seiza wo mitsuke, namae wo tsuke ta.	古代の天文学者は、星座を見つけ、名前をつけた。
+kotoba no sekai de wa souzouryoku wa shizenn ni naizai suru chikara no hitotsu de aru.	言葉の世界では想像力は自然に内在する力の一つである。
+genzai no nichibei boueki masatsu no gennin wa nani de aru to omoi masu ka.	現在の日米貿易摩擦の原因は何であると思いますか。
+kinu wa tezawari ga yawarakaku subesube shi te iru.	絹は手触りが柔らかくすべすべしている。
+kenkou ni wa kiwotsuke te iru node, kare wa mettani byouki wo shi nai.	健康には気をつけているので、彼はめったに病気をしない。
+gessekai he no tabi wa konseikichuu ni jitsugen suru daro u to ippann ni kangae rare te iru.	月世界への旅は今世紀中に実現するだろうと一般に考えられている。
+kimeru no wa kimi shidai da.	決めるのは君次第だ。
+keisatsu wa kare ni furi na shouko wo takusannatsume ta.	警察は彼に不利な証拠をたくさん集めた。
+keisatsu wa sono nusuma re ta houseki wo torimodoshi ta.	警察はその盗まれた宝石を取り戻した。
+keikan wa nigeru dorobou no ude wo tsukan da.	警官は逃げる泥棒の腕をつかんだ。
+ani to kurabe te, kare wa sonnnani se ga takaku nai.	兄と比べて、彼はそんなに背が高くない。
+kimi wa yuubinkyoku he ika nakere ba nara nai no desu ka.	君は郵便局へ行かなければならないのですか。
+kimi wa jikani shuppatsu suru kata ga ii.	君は直に出発する方がいい。
+kimi wa junbi nashi ni juken suru nante baka na koto wo su beki de nakat ta ne.	君は準備なしに受験するなんて馬鹿なことをすべきでなかったね。
+kimi wa shigoto ni yokkyuu fuman wo kanji te iru.	君は仕事に欲求不満を感じている。
+kimi wa isha no chuukoku ni shitagau beki da.	君は医者の忠告に従うべきだ。
+kimi wa bobu no chuukoku ni shitagaou to wa shi nai.	君はボブの忠告に従おうとはしない。
+kimi wa sonnna koto wo su beki de wa nai.	君はそんなことをすべきではない。
+kimi no hanashi wa watashi ni wakai koro no koto wo omoidasa se ta.	君の話は私に若い頃のことを思い出させた。
+kimi no kotae ga tadashikere ba, watashi no kotae wa machigat te iru koto ni naru.	君の答えが正しければ、私の答えは間違っていることになる。
+kimi no kangae wa higenjitsuteki da to mina omot te iru.	君の考えは非現実的だと皆思っている。
+kimi no kaeri ga hayakere ba hayai hodo, otousan wa yorokobu deshou.	君の帰りが早ければ早いほど、お父さんは喜ぶでしょう。
+kimi ni au no wa itsumo tanoshii.	君に会うのはいつも楽しい。
+kimi ga utau no wo kike ba hito wa kimi wo shoujo to machigau kamo shire nai.	君が歌うのを聞けば人は君を少女と間違うかもしれない。
+kuukou kara hoteru made no sougei basu wa ari masu ka.	空港からホテルまでの送迎バスはありますか。
+kanemochi ga kanarazushimo koufuku to wa kagira nai.	金持ちが必ずしも幸福とは限らない。
+kyousanshugi wa soren de jissen sa re ta taisei de aru.	共産主義はソ連で実践された体制である。
+kyuukyuu shinsatsu wo ukeru ni wa doko he ike ba ii desu ka.	救急診察を受けるにはどこへ行けばいいですか。
+kitsuen ga yuugai da toiu jijitsu wa hitei deki nai.	喫煙が有害だという事実は否定できない。
+kisha no goteian wo kentou shi ta kekka, kakaku no nesage ni wa ouji rare nai toiu ketsuron to nari mashi ta.	貴社のご提案を検討した結果、価格の値下げには応じられないという結論となりました。
+yorokobi no nami wa tokihanata re ta watashi no kokoro wo tadayou.	喜びの波は解き放たれた私の心を漂う。
+kantoku wa kare ni torofuxi- wo sazuke ta.	監督は彼にトロフィーを授けた。
+kabushikishijou wa kyou, geraku shi ta.	株式市場は今日、下落した。
+kakuheiki wa zenjinrui he no kyoui de aru.	核兵器は全人類への脅威である。
+gaikoku wo ryokou suru koto wa taihennomoshiroi.	外国を旅行することは大変面白い。
+kaiwa jouzu de aru koto wa eigo ga umai toiu koto ni wa nara nai.	会話上手であることは英語がうまいということにはならない。
+wareware wa kare no shikika ni iru.	我々は彼の指揮下にいる。
+wareware wa shikinbusoku no tame kikaku wo dannnen shi ta.	我々は資金不足のため企画を断念した。
+wareware wa kyuuka no daibubun wo inaka de sugoshi ta.	我々は休暇の大部分を田舎で過ごした。
+wareware wa o-sutoraria ni iru aida, okane no tsukaimichi wo haaku shi te i ta.	我々はオーストラリアにいる間、お金の使い道を把握していた。
+wareware no chi-mu ga shiai ni katsu koto wa machigainai.	我々のチームが試合に勝つことは間違いない。
+ou wa sourei na kyuuden de yuumei dat ta.	王は壮麗な宮殿で有名だった。
+eigo wa chuugoku de mo benkyou sa re te i masu.	英語は中国でも勉強されています。
+ichibantanoshii no wa donnna toki.	一番楽しいのはどんなとき。
+ichidoni takusann no shokumotsu wo tabe te wa ike mase n.	一度にたくさんの食物を食べてはいけません。
+ikkou wa, kare ga touchaku suru to mamonaku shuppatsu shi ta.	一行は、彼が到着するとまもなく出発した。
+iryouhokenn ni wa hait te i masu ka.	医療保険には入っていますか。
+annnojou, kare wa dai ichii ni nat ta.	案の定、彼は第一位になった。
+ru-shi- wa kanarazu kuru.	ルーシーは必ず来る。
+rimujin wa nan ji ni kuukou ni shuppatsu shi masu ka.	リムジンは何時に空港に出発しますか。
+yaruki ga are ba houhou wa mitsukaru mono.	やる気があれば方法は見つかるもの。
+moshiashita ame nara ba, watashi wa ie ni iru tsumori desu.	もし明日雨ならば、私は家にいるつもりです。
+mousukoshi i te wa ikaga desu ka.	もう少しいてはいかがですか。
+mekishiko de wa supeingo ga hanasa re te i masu.	メキシコではスペイン語が話されています。
+meari- wa watashi ga suki de wa nai mitai desu ne.	メアリーは私が好きではないみたいですね。
+meari- to wa mou owatta n da.	メアリーとはもう終わったんだ。
+makkusu wa tesaki ga kiyou da.	マックスは手先が器用だ。
+mazu daiichi ni, sore wa taka sugiru.	まず第一に、それは高すぎる。
+masaka sonnna koto made iu ki wa nai.	まさかそんなことまで言う気はない。
+maiku no tanjoubi ni, anata wa nani wo age mashi ta ka.	マイクの誕生日に、あなたは何をあげましたか。
+poketto ni te wo ire ta mama de hatsugen shi te wa ike mase n.	ポケットに手を入れたままで発言してはいけません。
+beddo de ne te iru akanbou wa tenshi no you ni mieru.	ベッドで寝ている赤ん坊は天使のように見える。
+fureddo wa jixe-n ga suki ni nari, kanojo to tsukiai hajime ta.	フレッドはジェーンが好きになり、彼女と付き合い始めた。
+furansu no zen jinkou wa dono kurai desu ka.	フランスの全人口はどのくらいですか。
+fuxoierubahha no sakuhin wa hinpann ni genkyuu sa re te iru.	フォイエルバッハの作品は頻繁に言及されている。
+biru wa juubun mae ni shokuba ni it te, jibunn no tsukue wo kirei ni shiyo u to omot te i ta.	ビルは十分前に職場に行って、自分の机をきれいにしようと思っていた。
+biri- wa kare no toshi ni shi te wa totemo se ga takai.	ビリーは彼の年にしてはとても背が高い。
+basu wa doko ni mukaenikuru no desu ka.	バスはどこに迎えに来るのですか。
+basu ga tokini tooru koto wo nozoi te wa mattaku shizuka dat ta.	バスが時に通ることを除いては全く静かだった。
+pa-texi- wa daiseikou dat ta.	パーティーは大成功だった。
+tomu wa seito desu.	トムは生徒です。
+tomu wa kazoku de ichiban se ga takai.	トムは家族で一番背が高い。
+tomu wa jiru wo jibunn no hisho ni shi ta.	トムはジルを自分の秘書にした。
+tomu to furanku wa shinnyuu da.	トムとフランクは親友だ。
+dono daigaku wo uke tara ii no ka kimeru no wa nakanaka muzukashikat ta.	どの大学を受けたらいいのか決めるのはなかなか難しかった。
+dono doa wo akeru beki ka kanojo wa mayot ta.	どのドアを開けるべきか彼女は迷った。
+toni- kun wa mainichi hashiri masu.	トニー君は毎日走ります。
+dou kangae te mo ima wa shin jigyou wo okosu beki de wa nai.	どう考えても今は新事業を起こすべきではない。
+doushite kare wa ko rare nakat ta no desu ka.	どうして彼は来られなかったのですか。
+doa wa sukoshi hirai te i ta.	ドアは少し開いていた。
+depa-to wa kyuujitsu no kaimonokyaku de ippai dat ta.	デパートは休日の買い物客でいっぱいだった。
+teximu wa jo-nzu ke no yakkaimono da.	ティムはジョーンズ家の厄介者だ。
+itsu hajimeru ka, kime naku te wa nara nai.	いつ始めるか、決めなくてはならない。
+sonnna koto wa yokei na osewa da.	そんなことは余計なお世話だ。
+sore wa omoshirosou da.	それは面白そうだ。
+sore wa kare no jinkaku wo sogai suru koto ni naru.	それは彼の人格を阻害することになる。
+sore wa miru mo osoroshii.	それは見るも恐ろしい。
+sore wa hikidashi ni ire te oki mashi ta.	それは引き出しに入れておきました。
+sore wa osoraku shinjitsu kamo shire nai.	それはおそらく真実かもしれない。
+sore ni sekinin ga aru no wa kimi da.	それに責任があるのは君だ。
+sorede kekkou desu, watashi ni kansuru kagiri wa.	それで結構です、私に関する限りは。
+sono hanashi wa mou yame ni shiyo u.	その話はもうやめにしよう。
+sono yoru no taihan wo, watashitachi wa kyuuka no koto wo hanashiat te sugoshi ta.	その夜の大半を、私たちは休暇のことを話し合って過ごした。
+sono mondai wa motto chuui shi te shirabe nasai.	その問題はもっと注意して調べなさい。
+sono heishi wa shini kakat te i ta.	その兵士は死にかかっていた。
+sono heya wa kamikuzu darake dat ta.	その部屋は紙くずだらけだった。
+sono niku wa mattaku shokuyou ni tekisa nakat ta.	その肉は全く食用に適さなかった。
+sono tobakushi wa takusann no kin wo ushinat ta.	その賭博師はたくさんの金を失った。
+sono tenrankai wa kare no souzouryoku no sanbutsu dat ta.	その展覧会は彼の想像力の産物だった。
+sono otoko wa kesshite seijitsu de wa nai.	その男は決して誠実ではない。
+sono akanbou wa hitobanjuu nai tari nakiyan dari shi ta.	その赤ん坊は一晩中泣いたり泣き止んだりした。
+sono seijika wa shinrai wo uragit ta koto wo wazawaza ayamaro u to wa shi nakat ta.	その政治家は信頼を裏切ったことをわざわざ謝ろうとはしなかった。
+sono hitotachi no ushiro ni iru dansei wa piano wo hii te iru.	その人たちの後ろにいる男性はピアノを弾いている。
+sono shounen wa watashi ni yot te tasuke rare mashi ta.	その少年は私によって助けられました。
+sono chiisanaonnnanoko wa nai te kuma no nuigurumi wo hoshigat ta.	その小さな女の子は泣いてクマのぬいぐるみを欲しがった。
+sono onnnanoko wa otousann ni hon wo yon de kureru you ni tanon da.	その女の子はお父さんに本を読んでくれるように頼んだ。
+sono tegami wa ashita yuusou sa reru daro u.	その手紙は明日郵送されるだろう。
+sono kuruma no nedan wa taka sugiru.	その車の値段は高すぎる。
+sono jidousha nitsuite wa watashi wa hokenn ni hait te iru.	その自動車については私は保険に入っている。
+sono jijitsu wa kare no shoujiki sa wo shoumei shi te iru.	その事実は彼の正直さを証明している。
+sono jiko nitaishite sekinin ga aru no wa kimi da.	その事故に対して責任があるのは君だ。
+sono ko wa sobo no na wo tot te sofuxia to naduke rare ta.	その子は祖母の名をとってソフィアと名付けられた。
+sono kuni wa koutoukyouiku shakai ni kawari tsutsu aru.	その国は高等教育社会に変わりつつある。
+sono kangae wa bakage te iru you ni omoe ta.	その考えはばかげているように思えた。
+sono koutsuujiko wa douyatte oki ta no desu ka.	その交通事故はどうやって起きたのですか。
+sono kotoba wa kare no jifushin wo kizutsuke ta.	その言葉は彼の自負心を傷つけた。
+sono kyoudai wa sorezore kuruma wo shoyuu shi te iru.	その兄弟はそれぞれ車を所有している。
+sono kyoushi ni wa shitsumon ga sattou shi ta.	その教師には質問が殺到した。
+sono kisoku wa arayuru baai ni tekiyou sa reru.	その規則はあらゆる場合に適用される。
+sono e wa soushoku no hodokosa re ta hitai ni ire rare ta.	その絵は装飾の施された額に入れられた。
+sono gaka wa, iwaba eienn no shounen da.	その画家は、いわば永遠の少年だ。
+sono kagakusha wa atarashii jikkenn ni torikun de i ta.	その科学者は新しい実験に取り組んでいた。
+sono ienoyane wa akai.	その家の屋根は赤い。
+sono resutoran wa chuushoku wa yat te i nai.	そのレストランは昼食はやっていない。
+sono bokusa- wa bodexi- ni ichigeki kuratta.	そのボクサーはボディーに一撃食らった。
+sono bata- wa iinioi ga suru.	そのバターはいい匂いがする。
+sono su-tsuke-su no hitotsu wa karappo da.	そのスーツケースの一つは空っぽだ。
+soko ni iku kamo shire nai ga, sore wa jijou shidai da.	そこに行くかもしれないが、それは事情次第だ。
+soitsu wa iikangae da.	そいつはいい考えだ。
+sumisu san wa noumu no naka de michi ni mayot ta.	スミスさんは濃霧の中で道に迷った。
+su-zan wa chichioya no kutsu wo migai ta.	スーザンは父親の靴を磨いた。
+jonson san wa marude ikijibiki desu.	ジョンソンさんはまるで生き字引です。
+judexi san wa odoru no ga suki desu.	ジュディさんは踊るのが好きです。
+jakku wa shounentachi minnna ni warawa re ta.	ジャックは少年たちみんなに笑われた。
+jimu wa sono moushide wo kotowat ta sou desu ne.	ジムはその申し出を断ったそうですね。
+shibaraku shi te kanojo wa futatabi piano wo hiki hajime ta.	しばらくして彼女は再びピアノを弾き始めた。
+shikashi, ane wa suiei ga tokui da.	しかし、姉は水泳が得意だ。
+jixe-n wa nihongo ni seitsuu shi te iru.	ジェーンは日本語に精通している。
+jixe-n wa, okaasan to onaji kurai ka, aruiha sore ijou bijin desu.	ジェーンは、お母さんと同じくらいか、あるいはそれ以上美人です。
+sandora wa, ressha no naka de watashi ni seki wo yuzuro u to moushide ta.	サンドラは、列車の中で私に席を譲ろうと申し出た。
+samu wa sono kikai no tsukaikata ga wakara nakat ta.	サムはその機械の使い方がわからなかった。
+goshujin wa honjitsu o mie ni naru deshou.	ご主人は本日お見えになるでしょう。
+konpyu-ta- wa, hijou ni fukuzatsu na shigoto wo shunji ni suru koto ga dekiru.	コンピューターは、非常に複雑な仕事を瞬時にすることができる。
+korera no mondai wa karera nitotte wa juuyou da.	これらの問題は彼らにとっては重要だ。
+korera no e de dore ka ki ni naru mono wa ari masu ka.	これらの絵でどれか気になるものはありますか。
+kore wa hade sugiru.	これは派手すぎる。
+kore wa watashi ga omot te i ta no to chigau na.	これは私が思っていたのと違うな。
+kore wa gakusei no machigai da.	これは学生の間違いだ。
+kore wa totemo juuyou na koto da.	これはとても重要なことだ。
+kore wa anata no heya desu ka.	これはあなたの部屋ですか。
+korera wa ikko uri shi masu.	これらは一個売りします。
+kono kusuri wa kare no kaifuku ni kouka ga aru kamo shire nai.	この薬は彼の回復に効果があるかもしれない。
+kono mondai wa kouryo suru kachi ga aru.	この問題は考慮する価値がある。
+kono hon wa senshuu ichibannure ta.	この本は先週一番売れた。
+kono hon wa dono kurai kari re masu ka.	この本はどのくらい借りれますか。
+kono heya wa shinshitsu de mouippou wa jimusho desu.	この部屋は寝室でもう一方は事務所です。
+kono dentou wa daidai uketsuga re te iru.	この伝統は代々受け継がれている。
+kono tori wa tobu koto ga deki nai.	この鳥は飛ぶことができない。
+kono chiiki wa hozen chiiki ni shitei sa re te i masu.	この地域は保全地域に指定されています。
+kono souonn ni wa tae rare nai.	この騒音には耐えられない。
+kono kawa wa suu hyaku mairu mo tsudui te iru.	この川は数百マイルも続いている。
+kono seihin wa tobu you ni ure te i masu.	この製品は飛ぶように売れています。
+kono hito ga jonde, ano hito wa niisan da.	この人がジョンで、あの人は兄さんだ。
+kono uwagi wa ame wo toosa nai.	この上着は雨を通さない。
+kono kuruma wa mousugu gasorin wo tsukaihatasu node gasorinsutando wo sagasu hitsuyou ga aru.	この車はもうすぐガソリンを使い果たすのでガソリンスタンドを探す必要がある。
+kono jisho wa koukousei muki ni tsukura re te iru.	この辞書は高校生向きに作られている。
+kono shigoto wa getsuyoubi made ni oe ne ba nara nai.	この仕事は月曜日までに終えねばならない。
+kono kottou no hibachi wa ima de wa jissai ni tsukawa re te i nai.	この骨董の火鉢は今では実際に使われていない。
+kono kousaten wa nan to yoba re te i masu ka.	この交差点は何と呼ばれていますか。
+kono kyoku wo kiku to, boku wa ano ko wo omoidasu n da.	この曲を聞くと、僕はあの子を思い出すんだ。
+kono kiji ni wa goi wo honki de fuyashi tai to omou hitobito ni yakudatsu jouhou ga fukuma re te i masu.	この記事には語彙を本気で増やしたいと思う人々に役立つ情報が含まれています。
+kono ringo wa amai.	このりんごは甘い。
+kono sutokkingu wa totemotakai.	このストッキングはとても高い。
+kono konpyu-ta- wa denchi de sadou suru.	このコンピューターは電池で作動する。
+kono ke-ki wa watashi ni wa ama sugiru.	このケーキは私には甘すぎる。
+koko de sawagashiku shi te wa ike nai.	ここで騒がしくしてはいけない。
+kouiu iken wo mot te iru no wa kare bakari de wa nai.	こういう意見を持っているのは彼ばかりではない。
+keito wa yoku terebi ni shutsuen suru shinjin kashu ni muchuu ni nat te i masu.	ケイトはよくテレビに出演する新人歌手に夢中になっています。
+kurisumasu wa tokubetsu na kyuujitsu da.	クリスマスは特別な休日だ。
+oshiharai wa dono you ni shi masu ka.	お支払いはどのようにしますか。
+okane wo zenbu tsukat te shimai, watashitachi wa shigoto wo sagashi dashi ta.	お金を全部使ってしまい、私たちは仕事を探しだした。
+ojiichan to obaachann no koto wa, kore made zutto nani mo wakaranai no.	おじいちゃんとおばあちゃんのことは、これまでずっと何もわからないの。
+emi wa okaasann ni doresu wo tsukut te morat ta.	エミはお母さんにドレスを作ってもらった。
+eapo-tobasu wa doko kara de te i masu ka.	エアポートバスはどこから出ていますか。
+itsu hajimeru no ka wa mada kimat te i nai.	いつ始めるのかはまだ決まっていない。
+ichigo wa jamu ni tsukura reru.	イチゴはジャムに作られる。
+ikura kin wo tsun de mo kare no kimochi wa kawara nai deshou.	いくら金を積んでも彼の気持ちは変わらないでしょう。
+arisu wa hazukashi sa de kubi wo tare ta.	アリスは恥ずかしさで首をたれた。
+amerika wa sa-bisu keizai no kuni da.	アメリカはサービス経済の国だ。
+amerika de anata no eigo wa joutatsu shi mashi ta ka.	アメリカであなたの英語は上達しましたか。
+afurika wa tairiku de aru ga, guri-nrando wa sou de wa nai.	アフリカは大陸であるが、グリーンランドはそうではない。
+ano hikouki wa nante kyodai na no daro u.	あの飛行機はなんて巨大なのだろう。
+ano seijika ga iu koto wa marude shinjitsu de wa nai.	あの政治家が言うことはまるで真実ではない。
+ano onnnanoko wa uchiki dokoro de wa nai.	あの女の子は内気どころではない。
+ano natsu wa kaminari ga ookat ta.	あの夏は雷が多かった。
+anata wa rikakei no daigaku ni susun da hou ga ii yo.	あなたは理科系の大学に進んだほうがいいよ。
+anata wa futsuu nan ji ni ie wo de masu ka.	あなたは普通何時に家を出ますか。
+anata wa toukyoutawa- wo otozure mashi ta ka.	あなたは東京タワーを訪れましたか。
+anata wa kinou itsu benkyou shi mashi ta ka.	あなたは昨日いつ勉強しましたか。
+anata wa nani ka shuukyou wo shinji te i masu ka.	あなたは何か宗教を信じていますか。
+anata wa mochiron kare mo machigat te iru.	あなたはもちろん彼も間違っている。
+anata wa dono kurai nagaku kushiro ni i mashi ta ka.	あなたはどのくらい長く釧路にいましたか。
+anata wa sono teiann ni sansei desu ka.	あなたはその提案に賛成ですか。
+anata wa iya na keiken wo sakeru kamo shire nai.	あなたはいやな経験を避けるかもしれない。
+anata wa, kanojo ga anata yori zutto wakai toiu koto wo kashira ni ire te oku beki desu.	あなたは、彼女があなたよりずっと若いということを頭に入れておくべきです。
+anata no kuruma ni atae ta songai wa watashi ga tsugunai masu.	あなたの車に与えた損害は私が償います。
+anata no it ta koto wa aru imi de wa hontou da.	あなたの言ったことはある意味では本当だ。
+anata ni wa shinjitsu wo shiru kenri ga aru.	あなたには真実を知る権利がある。
+watashi wa, kare ni wa ketten ga aru node naosara suki de aru.	私は、彼には欠点があるのでなおさら好きである。
+sono tokuhain wa mosukuwa kara kiji wo okut ta.	その特派員はモスクワから記事を送った。
+mizukakeron wa yameyo u.	水掛け論はやめよう。
+watashi wa totemo karera ni kansha shi te iru.	私はとても彼らに感謝している。
+kore wa ima demo imada tada no yume da.	これは今でも未だただの夢だ。
+kare wa sugu ni shuppatsu su beki da to teian suru.	彼はすぐに出発すべきだと提案する。
+garasu no rekishi wa kiwamete furuku, kodaioriento ni hajimari mashi ta.	ガラスの歴史は極めて古く、古代オリエントに始まりました。
+anata wa kairo he it ta no desu ka, soretomo arekusandoria he it ta no desu ka.	あなたはカイロへ行ったのですか、それともアレクサンドリアへ行ったのですか。
+kanojo wa ofuro ni i masu.	彼女はお風呂にいます。
+chiketto wa kat ta hi wo fukume ta futsukakan dake yuukou desu.	チケットは買った日を含めた二日間だけ有効です。
+ani wa kiokuryoku ga ii.	兄は記憶力がいい。
+watashi wa tottemo ureshii desu.	私はとっても嬉しいです。
+gyuu wa kusa wo taberu.	牛は草を食べる。
+kanojo no hahaoya wa sakebi dashi ta.	彼女の母親は叫び出した。
+watashi wa onnnada.	私は女だ。
+kyuujotai wa nan hi mo garekinoshita ni i ta seizonsha no hakkenn ni seikou shi ta.	救助隊は何日も瓦礫の下にいた生存者の発見に成功した。
+tomu wa yuunou na kuriketto senshu da.	トムは有能なクリケット選手だ。
+kare wa kagi wo wasure ta ga, harigane wo kagiana ni sashikomu koto de tobira wo akeru koto ga deki ta.	彼は鍵を忘れたが、針金を鍵穴に差し込むことで扉を開けることができた。
+kono jikantai wa koutsuuryou ga hijou ni ooi.	この時間帯は交通量が非常に多い。
+kingyo ni wa omoide ga aru.	金魚には思い出がある。
+denkijidousha wa ie de no saijuuden ga kanou desu.	電気自動車は家での再充電が可能です。
+kare no seikatsu wa raku de wa nai.	彼の生活は楽ではない。
+watashitachi wa pa-texi- no tame no heya wo kariru hitsuyou ga aru.	私たちはパーティーのための部屋を借りる必要がある。
+tomu wa meari- ga doko ni sun de iru ka shira nai.	トムはメアリーがどこに住んでいるか知らない。
+kare wa jibunn no seikou wo un ga ii kara da to kangae te iru.	彼は自分の成功を運がいいからだと考えている。
+kare wa me wo tsumut ta mama benchi ni suwat te i ta.	彼は目をつむったままベンチに座っていた。
+ienonaka wa pokapoka shi te i ta.	家の中はポカポカしていた。
+tomu wa izen, meari- to issho ni yoku dekake te i ta.	トムは以前、メアリーと一緒によく出かけていた。
+kono hito wa otousan desu.	この人はお父さんです。
+kanojo ga sonnna yoi moushide wo kotowat ta no ni wa odoroki da.	彼女がそんな良い申し出を断ったのには驚きだ。
+ryoushin wa suki-ya- muke no penshon wo keiei shi te iru.	両親はスキーヤー向けのペンションを経営している。
+tomu wa meari- to wa umaku yat te ike nai.	トムはメアリーとはうまくやっていけない。
+shinjin wa kagen shiran kara na.	新人は加減知らんからな。
+tomu no atarashii ga-rufurendo wa totemo miryokuteki da.	トムの新しいガールフレンドはとても魅力的だ。
+kare wa denki wo kesu no wo wasure ta.	彼は電気を消すのを忘れた。
+watashitachi wa kondo no nichiyoubi ni oba wo tazuneru tsumori desu.	私たちは今度の日曜日に叔母を訪ねるつもりです。
+kare wa pairotto ni naru kesshin wo shi ta.	彼はパイロットになる決心をした。
+tomu wa itsumo juu wo mochiarui te iru no desu ka.	トムはいつも銃を持ち歩いているのですか。
+kotoshi wa ame ga ooi.	今年は雨が多い。
+kare wa izen wa takusann no bunshou wo yon da mono da.	彼は以前はたくさんの文章を読んだものだ。
+kurisumasu no hi, tomu no migiashi wa mada gipusu wo hame te i ta.	クリスマスの日、トムの右足はまだギプスをはめていた。
+texi-nneija- ni wa yoku aru koto da ga, kanojo wa koi wo shi ta.	ティーンエイジャーにはよくあることだが、彼女は恋をした。
+ou sensei wa chuugokugo wo watashitachi ni oshie masu.	王先生は中国語を私たちに教えます。
+kare wa basu de nara wo otozure ta.	彼はバスで奈良を訪れた。
+ani wa watashi yori futatsu ue desu.	兄は私より二つ上です。
+kore wa hijou ni kikai na doubutsu desu.	これは非常に奇怪な動物です。
+niwa ni wa hana ga takusann aru kai.	庭には花がたくさんあるかい。
+kanojo wa kare ni shinsetsu desu.	彼女は彼に親切です。
+kanojo wa kare ni nani ka it ta.	彼女は彼に何か言った。
+watashi no sun de iru machi wa wari to chiisai desu.	私の住んでいる町は割と小さいです。
+tomu wa ayamaru chansu ga ikurademo at ta noni, ayamara nakat ta.	トムは謝るチャンスがいくらでもあったのに、謝らなかった。
+tomu san wa meari- san ga kubi ni sa re ta koto ni kankeinakat ta n da.	トムさんはメアリーさんが首にされたことに関係なかったんだ。
+suki na pianisuto wa dare desu ka.	好きなピアニストは誰ですか。
+kanojo wa yuushoku wo tabe te i masu.	彼女は夕食を食べています。
+anata no saien de wa nan shurui no yasai wo sodate te iru no desu ka.	あなたの菜園では何種類の野菜を育てているのですか。
+tomu wa kotoshi sotsugyou deki nai no de wa nai daro u ka.	トムは今年卒業できないのではないだろうか。
+sono seito wa shiken de manten wo tot ta.	その生徒は試験で満点を取った。
+boku wa kimi ga okut te kure ta tegami wo yomikaeshi te i ta.	僕は君が送ってくれた手紙を読み返していた。
+boku wa bijutsushi wo manan de i masu.	僕は美術史を学んでいます。
+edojidai ni wa, kangetsue ga totemo ninki dat ta.	江戸時代には、観月会がとても人気だった。
+watashi wa sentakuki wo naoshi te iru.	私は洗濯機を直している。
+kare ni seikou no nozomi wa honnno wazuka shika nai.	彼に成功の望みはほんのわずかしかない。
+tomu to meari- wa inakamichi wo choujikan sanpo shi ta.	トムとメアリーは田舎道を長時間散歩した。
+watashi wa fukou kamo shire nai ga, jisatsu suru tsumori wa nai.	私は不幸かもしれないが、自殺するつもりはない。
+ge-mu wa tanoshime mashi ta ka.	ゲームは楽しめましたか。
+tomu wa tokei wo mi ta.	トムは時計を見た。
+kanojo ga tadashiku koudou shi ta to wa, watashi wa iwa nai yo.	彼女が正しく行動したとは、私は言わないよ。
+tomu wa watashi no ichibann yoitomodachi na no desu.	トムは私の一番良い友達なのです。
+tomu wa anata wo kizutsukeru koto wa deki nai.	トムはあなたを傷つけることはできない。
+watashi no chichi wa piza ga totemo suki desu.	私の父はピザがとても好きです。
+rurou no tabibito wa tsuini jibunn no kaeru beki ie wo mitsuke ta.	流浪の旅人はついに自分の帰るべき家を見つけた。
+kono ge-mu wa tomu ni wa sukoshigatashi sugiru to omoi mase n ka.	このゲームはトムには少し難しすぎると思いませんか。
+anata ga shi naku cha nara nai no wa, kuchi wo toji ta mama de iru tte koto dake da.	あなたがしなくちゃならないのは、口を閉じたままでいるってことだけだ。
+sensei to watashi wa mukaiat te suwat ta.	先生と私は向かい合って座った。
+watashi wa kono fuku wo jibun de tsukuri mashi ta.	私はこの服を自分で作りました。
+kanojo wa kurai tokoro ga kowai.	彼女は暗いところが怖い。
+kotoshi wa kekkon shi nai. jitsuha, isshou kekkon shi nai kamo shire nai.	今年は結婚しない。実は、一生結婚しないかもしれない。
+kare wa uragit ta.	彼は裏切った。
+ano mise no okashi wa oishiku te agogaochi sou.	あの店のお菓子は美味しくて顎が落ちそう。
+kanojo wa ko-to wo shichaku shi te i masu.	彼女はコートを試着しています。
+kare wa ro-pu wo kamikit ta.	彼はロープを噛み切った。
+tomu wa supo-tsu ga nigate da.	トムはスポーツが苦手だ。
+tomu ni wa utsukushii tsuma ga iru.	トムには美しい妻がいる。
+tomu to meari- wa futari tomo sono eiga wo tanoshin da.	トムとメアリーは二人ともその映画を楽しんだ。
+tomu wa baiku de kaisha ni toot te iru.	トムはバイクで会社に通っている。
+tomu wa densha de iki ta gat te iru.	トムは電車で行きたがっている。
+tomu wa meari- ni kitai shi sugi te iru.	トムはメアリーに期待しすぎている。
+tomu wa te ga chiisai.	トムは手が小さい。
+tomu wa daidokoro da yo.	トムは台所だよ。
+tomu wa shuppatsu wo nichiyou ni enki shi ta.	トムは出発を日曜に延期した。
+konnnani guai ga waruku nat ta no wa hisashiburi desu.	こんなに具合が悪くなったのは久しぶりです。
+kyou wa nagai tsuitachi ni nari sou da na.	今日は長い一日になりそうだな。
+musume wa chiisai koro yoku zensokunohossa wo okoshi te i mashi ta.	娘は小さい頃よく喘息の発作を起こしていました。
+tomu wa tanmei deshi ta.	トムは短命でした。
+kono heya wa monooki to shi te tsukat te iru.	この部屋は物置として使っている。
+sensou ga hajimat ta toki, tomu wa bosutonn ni i ta.	戦争が始まったとき、トムはボストンにいた。
+kinou kare wa ookina sakana wo tsuriage mashi ta.	昨日彼は大きな魚を釣り上げました。
+tomu ga doko he it te shimatta no ka, watashi wa shira nai.	トムがどこへ行ってしまったのか、私は知らない。
+yume wa nige nai. nigeru no wa itsumojibun da.	夢は逃げない。逃げるのはいつも自分だ。
+tomu wa kami ga nagai desu.	トムは髪が長いです。
+kono heya wa hataraku no ni kaiteki da.	この部屋は働くのに快適だ。
+watashi wa doitsusha wo ichidai shoyuu shi te iru.	私はドイツ車を一台所有している。
+tomu wa buji daro u ka.	トムは無事だろうか。
+tomu to hanasa naku te wa.	トムと話さなくては。
+kanojo wa hyouban ga warui.	彼女は評判が悪い。
+shigoto no hanashi wa nashi ni shiyo u.	仕事の話はなしにしよう。
+aitsu wa chotto shaina n da.	あいつはちょっとシャイなんだ。
+kimi no e wa kirei da.	君の絵はきれいだ。
+tomu to meari- wa kao wo miawase te warat ta.	トムとメアリーは顔を見合わせて笑った。
+tomu wa meari- wa ne te iru to omot ta.	トムはメアリーは寝ていると思った。
+kanojo wa kare nitotte subete da.	彼女は彼にとって全てだ。
+watashi no rinjin wa iihito da.	私の隣人はいい人だ。
+tomu wa oyoi da.	トムは泳いだ。
+kare wa eigo de shuushokumensetsu wo uke mashi ta.	彼は英語で就職面接を受けました。
+hoteru ni wa gaikokujin ga ooi.	ホテルには外国人が多い。
+tomu wa sugoku ureshisou da.	トムはすごく嬉しそうだ。
+anata wa tomu no buka dat ta deshou.	あなたはトムの部下だったでしょう。
+kurisu wa koko ni kuru.	クリスはここに来る。
+tomu wa pu-ru wo mot te i masu.	トムはプールを持っています。
+nihon de ichibannnagai kawa wa nani desu ka.	日本で一番長い川は何ですか。
+tomu wa heroin chuudoku da.	トムはヘロイン中毒だ。
+watashi wa ikebana wo hitotoori wa narai mashi ta.	私は生け花を一通りは習いました。
+tomu to me- ri wa manzoku daro u.	トムとメーリは満足だろう。
+kasei ni wa nani ka ikimono wa i masu ka.	火星には何か生き物はいますか。
+meari- wa doresu wo shichaku shi te iru.	メアリーはドレスを試着している。
+tomu wa kiku.	トムは聞く。
+kimi wa tomu wo shinnyou deki nai.	君はトムを信用できない。
+sore wa hitsuyou dat ta.	それは必要だった。
+dousuru ka wa mada kimat te i mase n.	どうするかはまだ決まっていません。
+furansugo wa koko de wa hanasa re te i nai.	フランス語はここでは話されていない。
+tomu wa mimi ni piasu wo shi te i masu.	トムは耳にピアスをしています。
+kokumin wa daitouryou no kotoba wo kiki mashi ta.	国民は大統領の言葉を聞きました。
+kinou wa sugoku mushiatsukat ta.	昨日はすごく蒸し暑かった。
+kanojo wa suiei wo osowat te iru.	彼女は水泳を教わっている。
+kono genshou wa jojoni kaimei sa re tsutsu aru.	この現象は徐々に解明されつつある。
+bu-meran wa ookiku senkai shi te modot te ki ta.	ブーメランは大きく旋回して戻ってきた。
+tomu wa suugaku otaku desu.	トムは数学オタクです。
+tomu wa chi-zu ga suki ja nai.	トムはチーズが好きじゃない。
+watashi wa sonnna taikin mot te nai yo.	私はそんな大金持ってないよ。
+shitsumon suru koto wa, gakushuu ni oi te saizenn no shudan desu.	質問することは、学習において最善の手段です。
+tomu wa watashitachi minnna no nomimono wo chuumon shi ta.	トムは私たちみんなの飲み物を注文した。
+watashi wa me ga warui.	私は目が悪い。
+tatoe ame ga furou to yari ga furou to, watashi wa tabi ni deru.	たとえ雨が降ろうと槍が降ろうと、私は旅に出る。
+kare wa douganai de kaodashi shi taku nai.	彼は動画内で顔出ししたくない。
+pa-texi- ni iku no wa ki ga susuma nai na.	パーティーに行くのは気が進まないな。
+kono hon wa hontouni furui.	この本は本当に古い。
+tomu wa sobakasu ga at te, akaigami wo shi teru yo.	トムはそばかすがあって、赤い髪をしてるよ。
+tomu no seiseki nitsuite wa, mou honnnin to hanashiat ta yo.	トムの成績については、もう本人と話し合ったよ。
+indoneshia ni wa taisei no zanryuu nihonhei ga i ta.	インドネシアには大勢の残留日本兵がいた。
+doitsu no dansei wa josei yori mo hinpann ni biyouinn ni iki masu.	ドイツの男性は女性よりも頻繁に美容院に行きます。
+tomu wa hikouki kara ori ta.	トムは飛行機から降りた。
+tomu wa genninfumei no byouki ni nat ta.	トムは原因不明の病気になった。
+tomu wa hoka no mono ga tabe tai n da yo.	トムは他のものが食べたいんだよ。
+tomu wa benkyou shi teru tte omot te ta.	トムは勉強してるって思ってた。
+tomu wa itsuka bosutonn ni sumi tai to omot teru n da.	トムはいつかボストンに住みたいと思ってるんだ。
+tomu wa jibunn no keitai de ge-mu wo shi te ta yo.	トムは自分の携帯でゲームをしてたよ。
+mou shukudai wa owaru yo.	もう宿題は終わるよ。
+ore wa, okubyoumono nanka ja nai.	俺は、臆病者なんかじゃない。
+kono kutsu wa watashi no desu.	この靴は私のです。
+tomu wa pasokon wo toji ta.	トムはパソコンを閉じた。
+kouiu taipu no ie wa konomi ja nai n da.	こういうタイプの家は好みじゃないんだ。
+watashi ni wa muzukashi sugiru yo.	私には難しすぎるよ。
+koori wa, sono kami wo arukeru hodo buatsukat ta.	氷は、その上を歩けるほど分厚かった。
+tomu wa bosuton de meari- wo mat te i masu.	トムはボストンでメアリーを待っています。
+ano hon wo yomi oeru ni wa, nagai koto kakari sou da yo.	あの本を読み終えるには、長いことかかりそうだよ。
+eki wa hoteru no nishigawa desu.	駅はホテルの西側です。
+ane wa i nai.	姉はいない。
+kekkou desu. ko-hi- wa noma nai node.	結構です。コーヒーは飲まないので。
+koko ni wa chou kibishiiru-ru ga aru n da.	ここには超厳しいルールがあるんだ。
+heya wa shizuka dat ta.	部屋は静かだった。
+mimikkyu wa kubi ga ore masu.	ミミッキュは首が折れます。
+madamada tappuri to asobu jikan wa aru ze.	まだまだたっぷりと遊ぶ時間はあるぜ。
+tomu wa adobaisu ga hoshii n da yo.	トムはアドバイスが欲しいんだよ。
+musume wa, toitore ga owatta no yo.	娘は、トイトレが終わったのよ。
+kono heya wa sema sugiru kara, motto hiroiheya ga iru na.	この部屋は狭すぎるから、もっと広い部屋がいるな。
+tomu wa yuunou na ginkou man da yo.	トムは有能な銀行マンだよ。
+shouhizei wa fukuma re te i mase n.	消費税は含まれていません。
+watashi wa tennnentou ni menneki ga ari masu.	私は天然痘に免疫があります。
+ima made tabako nante sut ta koto wa ari mase n.	今までタバコなんて吸ったことはありません。
+tomu wa mizufuusen wo panpann ni fukurase ta.	トムは水風船をパンパンに膨らせた。
+tomu wa anata hodo chiteki ja nai yo.	トムはあなたほど知的じゃないよ。
+ashita wa, marut to hitoichi himana n da.	明日は、まるっと一日暇なんだ。
+sobo wa watashitachi to seikatsu wo tomoni shi te i mashi ta.	祖母は私たちと生活を共にしていました。
+watashi no kangae wa anata to wa chotto chigau wa.	私の考えはあなたとはちょっと違うわ。
+tomu wa shawa- wo abi mashi ta.	トムはシャワーを浴びました。
+meari- ni kokoro wo ubawa re te i ta no wa jijitsu da yo.	メアリーに心を奪われていたのは事実だよ。
+tomu wa shinnyuu da kedo, kareshi ja nai yo.	トムは親友だけど、彼氏じゃないよ。
+tomu wa chikaku ni sun deru n da kedo, hotondo au koto wa nai n da.	トムは近くに住んでるんだけど、ほとんど会うことはないんだ。
+kotoshi no barentainde- wa, mokuyou desu.	今年のバレンタインデーは、木曜です。
+kono giron wa owari ni shiyo u.	この議論は終わりにしよう。
+kono kusuri wa itami wo yawarage te kureru yo.	この薬は痛みを和らげてくれるよ。
+to-mu wa meari- wo bosutonn ni okut ta.	トームはメアリーをボストンに送った。
+watashi no yume wa, bengaru-ru de kannnada go wo benkyou suru koto desu.	私の夢は、ベンガルールでカンナダ語を勉強することです。
+tomu no konsa-to wa saikou dat ta yo.	トムのコンサートは最高だったよ。
+tomu no otousan wa shit teru kedo, tomu wa shira nai na.	トムのお父さんは知ってるけど、トムは知らないな。
+sonnnani wa machi taku nai na.	そんなには待ちたくないな。
+tomu wa, meari- no koto wo totemo sonkei shi te i masu.	トムは、メアリーのことをとても尊敬しています。
+shuudan shugi shakai de wa, shuudann no yokkyuu ga kojinn no yokkyuu yori mo kyouchou sa reru.	集団主義社会では、集団の欲求が個人の欲求よりも強調される。
+sore wa wakat teru.	それは分かってる。
+ima wa, sore shika ie mase n.	今は、それしか言えません。
+watashi wa, tekiousei wa aru to omoi masu.	私は、適応性はあると思います。
+ressunn naka wa damat te nasai.	レッスン中は黙ってなさい。
+ashita wa shigoto da kara, sugu ni ne ta kata ga ii desu yo.	明日は仕事だから、すぐに寝た方がいいですよ。
+bousai no sonae wo jouhigoro kara shi te oku koto wa juuyou desu.	防災の備えを常日頃からしておくことは重要です。
+watashi no te no todoku tokoro ni, choko wo oku no wa yame te.	私の手の届くところに、チョコを置くのはやめて。
+oishasann no shiji ni wa shitagat ta kata ga ii yo.	お医者さんの指示には従った方がいいよ。
+tomu wa meari- yori ichimawarijou yo.	トムはメアリーより一回り上よ。
+ano seito wa totemo sekkyokuteki desu.	あの生徒はとても積極的です。
+ano ojousan wa kangoshi desu yo.	あのお嬢さんは看護師ですよ。
+koko wa deaikei saito de wa ari mase n.	ここは出会い系サイトではありません。
+berurin wa, shupure- kawazoi ni ari masu.	ベルリンは、シュプレー川沿いにあります。
+koko wa totemo shizuka na heya desu.	ここはとても静かな部屋です。
+tomu wa kurisumasuibu ni jibunn no ie de kurisumasupa-texi- wo hiraku yotei da.	トムはクリスマスイブに自分の家でクリスマスパーティーを開く予定だ。
+tomu wa meari- hodo jiboujiki de wa nai you dat ta.	トムはメアリーほど自暴自棄ではないようだった。
+tomu wa jibunn no kanjou wo osaeru no ga nigate da.	トムは自分の感情を抑えるのが苦手だ。
+kanojo wa kare ni kin wo tewatashi ta.	彼女は彼に金を手渡した。
+ano, sumimasen. toshokan wa doko desu ka.	あの、すみません。図書館はどこですか。
+riyuu wa setsumei sa re nakat ta.	理由は説明されなかった。
+kare no chichioya wa chuushoukigyou no keieisha deshi ta.	彼の父親は中小企業の経営者でした。
+watashi wa jibunn no hoo wo tsunet ta.	私は自分の頬をつねった。
+sentoufuku wa ryouude wo roshutsu shi, ryoukyaku ga anda- su-tsu de oowa re te iru.	戦闘服は両腕を露出し、両脚がアンダースーツで覆われている。
+watashi wa konnna fuu ni shi te iki te ki ta no desu.	私はこんなふうにして生きてきたのです。
+sudeni gai wa kuraku nat te i ta.	すでに外は暗くなっていた。
+chiisai yuki wa hayaku, ookii yuki wa, fuwafuwa to ochi te kuru.	小さい雪は早く、大きい雪は、ふわふわと落ちてくる。
+hako wa rinyu-aru shi ta kedo nakami wa kawara nai.	箱はリニューアルしたけど中身は変わらない。
+watashi, kono uta ga suki de ne. gakusei no koro wa yoku kuchizusan de ta n da.	私、この歌が好きでね。学生の頃はよく口ずさんでたんだ。
+kore wa, tomu no inu no shashin da yo.	これは、トムの犬の写真だよ。
+tomu wa kuruma kara ori ta.	トムは車から降りた。
+santasan wa, anata ga waruiko ka, iiko ka wakat teru no yo.	サンタさんは、あなたが悪い子か、いい子か分かってるのよ。
+ure teru kedo manzokudo wa hikui.	売れてるけど満足度は低い。
+ano hi wa hontouni dokidoki deshi ta.	あの日は本当にドキドキでした。
+kao ni wa nani ka aru to kai te aru zo.	顔には何かあると書いてあるぞ。
+kinou wa toukyou ni i ta n da.	昨日は東京にいたんだ。
+kyounogogo wa ame ni naru kamo na.	今日の午後は雨になるかもな。
+tomu wa jibunn no te wo mi ta.	トムは自分の手を見た。
+tomu wa densha wo nogashi ta bakari da.	トムは電車を逃したばかりだ。
+pa-texi- wa raishuu no nichiyoubi ni kaisai shi masu.	パーティーは来週の日曜日に開催します。
+baka to aho wa chigai masu.	バカとアホは違います。
+kono kofuu na sake hisago wa kokyou no mono da.	この古風な酒瓢は故郷のものだ。
+kyou wa ame furu to omou.	今日は雨降ると思う。
+mokusei wa taiyoukei de mottomo ookina wakusei desu.	木星は太陽系で最も大きな惑星です。
+echiopia wa, yama ga ooi kuni desu.	エチオピアは、山が多い国です。
+kingusaizu no beddo wa, maji dekai.	キングサイズのベッドは、マジでかい。
+meari- wa okot te nai tte, tomu ga it te ta yo.	メアリーは怒ってないって、トムが言ってたよ。
+roshiago wa yomeru yo.	ロシア語は読めるよ。
+oniichan wa, mou nann nen mo rondonn ni sun de masu.	お兄ちゃんは、もう何年もロンドンに住んでます。
+kaikei wa betsubetsu de onegaishimasu.	会計は別々でお願いします。
+jixeshi- wa dare yori mo kashira ga ii.	ジェシーは誰よりも頭がいい。
+kateru chansu wa mada aru wa.	勝てるチャンスはまだあるわ。
+boku wa sugu chikaku ni sun deru n da.	僕はすぐ近くに住んでるんだ。
+tomu wa, keisatsunohito ni menkyoshou wo mise ta.	トムは、警察の人に免許証を見せた。
+sore wa osoraku kyou okoru deshou.	それはおそらく今日起こるでしょう。
+tomu wa boku no koto wo kirat te iru you dat ta.	トムは僕のことを嫌っているようだった。
+furui kutsu wa shobun shi te kure teru to ii kedo. kanari boroboro dat ta ne.	古い靴は処分してくれてるといいけど。かなりボロボロだったね。
+tomu wa meari- no goshujinn no shinnyuu na n desu yo.	トムはメアリーのご主人の親友なんですよ。
+tomu wa meari- ni ikutsu ka shitsumon wo shi ta ga, kanojo wa kotaeru no wo koban da.	トムはメアリーにいくつか質問をしたが、彼女は答えるのを拒んだ。
+boku wa pasu.	僕はパス。
+kinou wa, oya ga ie ni i nakat ta n desu.	昨日は、親が家にいなかったんです。
+tenki ni megumare zu, unkai wo miru koto wa deki mase n deshi ta.	天気に恵まれず、雲海を見ることはできませんでした。
+mohaya shuusei wa teokure desu.	もはや修正は手遅れです。
+doa wo batan to shimeru no wa yose.	ドアをバタンと閉めるのはよせ。
+toire wa, kaidann no ushiro desu.	トイレは、階段の後ろです。
+dougubako wa, toranku no naka da yo.	道具箱は、トランクの中だよ。
+asoko wa hito ga oosugi.	あそこは人が多すぎ。
+nedan wa issho da kedo, shitsu ga ii desu yo.	値段は一緒だけど、質がいいですよ。
+sono denwabangou wa tsukawa re te i mase n.	その電話番号は使われていません。
+roshiago wa bogo da kara, eigo yori jouzu yo.	ロシア語は母語だから、英語より上手よ。
+fuyu wa yuki ga ooi yo.	冬は雪が多いよ。
+kotoshi wa, tsuyuiri ga hayakat ta ne.	今年は、梅雨入りが早かったね。
+watashi wa tanoshin de i masu.	私は楽しんでいます。
+saisho wa aitsu ga it teru koto, shinji te ta n da kedo ne.	最初はあいつが言ってること、信じてたんだけどね。
+kare wa ureshii desu.	彼は嬉しいです。
+tomu wa sono koto wo hanashi taku nakat ta n da to omou yo.	トムはそのことを話したくなかったんだと思うよ。
+mae wa soko ni at ta.	前はそこにあった。
+kotoshi wa kyuuka wo tora nai to kime ta.	今年は休暇を取らないと決めた。
+reizouko ni wa nani mo nakat ta.	冷蔵庫には何もなかった。
+ki- wa matto no shimo ni ari masu.	キーはマットの下にあります。
+doa wa shime nai yo.	ドアは閉めないよ。
+tomu wa touji mushoku dat ta.	トムは当時無職だった。
+abunai mane wa shi nai de.	危ない真似はしないで。
+wain to chi-zu wa yoku au.	ワインとチーズはよく合う。
+watashi wa kesshite akirame nai to kokoro ni chikat ta.	私は決して諦めないと心に誓った。
+kanojo wa atarashii bijinesu wo tachiage, migoto ni seikou shi ta.	彼女は新しいビジネスを立ち上げ、見事に成功した。
+natsu ni kaisai sa re ta tenjikai de wa, shinshouhin wo happyou shi mashi ta.	夏に開催された展示会では、新商品を発表しました。
+shoutengai no a-ke-do ni wa irotoridori no hata ga tsurusa re te iru.	商店街のアーケードには色とりどりの旗が吊るされている。
+raion wa nikushokudoubutsu desu.	ライオンは肉食動物です。
+watashitachi wa, imamade sou dekiru to shinji te i ta teido yori mo zutto, shiawase dat ta.	私たちは、今までそうできると信じていた程度よりもずっと、幸せだった。
+pasuwa-do wo wasure ta baai wa, kaki no rinku yori saihakkou tetsuduki wo okonat te kudasai.	パスワードを忘れた場合は、下記のリンクより再発行手続きを行ってください。
+sotsugyoushiki de wa shizenn ni namida ga afure ta.	卒業式では自然に涙があふれた。
+igokochi ga warui no wa wakaru kedo, isogu na.	居心地が悪いのは分かるけど、急ぐな。
+watashitachi wa kare wo kizutsukeru tsumori wa nakat ta.	私たちは彼を傷つけるつもりはなかった。
+banana wa umai.	バナナはうまい。
+ima, watashi wa doumedaru no juyo wo hajimeru.	今、私は銅メダルの授与を始める。
+hasami wa mitsukara nai.	はさみは見つからない。
+sono hon wa shiroi.	その本は白い。
