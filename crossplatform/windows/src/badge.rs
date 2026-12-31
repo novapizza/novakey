@@ -1,5 +1,5 @@
 //! badge.rs
-//! Renders the tray badge ("V", "あ", "VJ", "한" or "E") at runtime, ported from the macOS
+//! Renders the tray badge ("V", "あ", "VJ", "한", "VK" or "E") at runtime, ported from the macOS
 //! `StatusBarController.makeIcon(letter:colored:)`:
 //!   - On: red→orange→yellow gradient circle with the pair's letters in white.
 //!   - English: a bare heavy "E" that adapts to the taskbar theme (white on a
@@ -89,7 +89,7 @@ pub fn render_bgra(pair: Option<PairId>, size: i32) -> Option<Vec<u8>> {
     // scaled from the macOS icon's 12pt glyph in an 18pt badge.
     // Two letters only fit the circle smaller.
     let height = match letter {
-        "VJ" => size * 9 / 16,
+        "VJ" | "VK" => size * 9 / 16,
         "한" => size * 11 / 16, // fills its whole box
         _ => size * 3 / 4,
     };
@@ -263,8 +263,8 @@ fn wide(s: &str) -> Vec<u16> {
 mod tests {
     use super::*;
 
-    const STATES: [Option<PairId>; 5] =
-        [Some(PairId::EnVi), Some(PairId::EnJa), Some(PairId::ViJa), Some(PairId::EnKo), None];
+    const STATES: [Option<PairId>; 6] =
+        [Some(PairId::EnVi), Some(PairId::EnJa), Some(PairId::ViJa), Some(PairId::EnKo), Some(PairId::ViKo), None];
 
     /// Print the alpha channel as ASCII art for eyeballing the glyph fit.
     #[test]

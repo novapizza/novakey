@@ -1,9 +1,9 @@
-//! What the English + Korean pair does with each key.
+//! What the English + Korean and Vietnamese + Korean pairs do with each key.
 //!
 //! As in the Japanese pairs, letters go straight into the app and are corrected
 //! with backspaces, and what the app shows is what stays. It is simpler here:
 //! spaces and marks stay as typed, and the same keys always give the same
-//! Hangul, so the only correction is between Korean and English.
+//! Hangul, so the only correction is between the languages.
 
 use jpkcore::ko::{self, hangul, Korean, Reading, Run};
 
@@ -97,7 +97,7 @@ impl KoreanComposer {
             // The word goes on. Korean chosen by hand stays Korean.
             let start = ko::runs(&self.keys).last().map_or(0, |r| r.0);
             let paused = std::mem::take(&mut self.paused);
-            self.locks.retain(|l| l.0 != start || !paused && matches!(l.1, Reading::Korean | Reading::Ending(_)));
+            self.locks.retain(|l| l.0 != start || !paused && matches!(l.1, Reading::Korean | Reading::Ending(_) | Reading::VietnameseEnding(_)));
         }
         self.paused = false;
         self.finished = !c.is_ascii_alphabetic();
@@ -172,15 +172,17 @@ impl KoreanComposer {
     /// In a syllable still being typed, Backspace takes the last letter: 한 -> 하.
     /// Anywhere else it takes a character, as in any app.
     fn backspace(&mut self, engine: &Korean) -> Outcome {
-        let old = self.screen.clone();
         let run = if self.held { None } else { self.last_run(engine) };
+        if let Some(run) = run.as_ref().filter(|r| r.reading == Reading::Vietnamese) {
+            return self.backspace_vietnamese(engine, run.start);
+        }
         let mut gone = 1;
         if let Some(run) = &run {
             let keys = &self.keys[run.start..];
             let mut reading = run.reading;
             let hangul_from = match reading {
                 Reading::Korean => Some(0),
-                Reading::Ending(at) => Some(at),
+                Reading::Ending(at) | Reading::VietnameseEnding(at) => Some(at),
                 _ => None,
             };
             if let Some(from) = hangul_from {
@@ -195,6 +197,7 @@ impl KoreanComposer {
             let left = keys.len() - gone;
             reading = match reading {
                 Reading::Ending(at) if left <= at => Reading::English,
+                Reading::VietnameseEnding(at) if left <= at => Reading::Vietnamese,
                 Reading::Starting(at) if left <= at => Reading::Korean,
                 r => r,
             };
@@ -217,14 +220,37 @@ impl KoreanComposer {
                 self.finished = true;
             }
         }
+        self.erased(engine)
+    }
+
+    /// The keys are those left after Backspace. Mostly the app only has to take a
+    /// character, but the words before can now read differently too.
+    fn erased(&mut self, engine: &Korean) -> Outcome {
+        let mut one_less = self.screen.clone();
         let outcome = self.update(engine, None);
-        let mut one_less = old;
         one_less.pop();
         let plain = self.screen == one_less;
         if self.keys.is_empty() {
             self.end();
         }
         if plain { Outcome::PassThrough } else { outcome }
+    }
+
+    /// A Vietnamese letter can be several keys, and the tone comes after others:
+    /// tiếng is tieengs, and without its last letter tieens.
+    fn backspace_vietnamese(&mut self, engine: &Korean, start: usize) -> Outcome {
+        let Some(left) = engine.telex.as_ref().and_then(|t| t.without_last(&self.keys[start..])) else {
+            self.end(); // the app takes the letter, and what is left stays
+            return Outcome::PassThrough;
+        };
+        self.keys.truncate(start);
+        self.keys += &left;
+        self.locks.retain(|l| l.0 != start);
+        if !left.is_empty() {
+            self.lock(start, Reading::Vietnamese);
+            self.paused = true;
+        }
+        self.erased(engine)
     }
 
     /// Shift+Space: the last word in the other language, now and from now on.
@@ -235,7 +261,7 @@ impl KoreanComposer {
         }
         let run = engine.convert(&self.keys, &self.locks).pop()?;
         // Shift was still held from the capitals: "PR " is no request to switch.
-        if run.reading == Reading::English && self.keys[..run.end].ends_with(|c: char| c.is_ascii_uppercase()) {
+        if matches!(run.reading, Reading::English | Reading::Vietnamese) && self.keys[..run.end].ends_with(|c: char| c.is_ascii_uppercase()) {
             return None;
         }
         let reading = engine.other(&self.keys, &run);
@@ -272,6 +298,13 @@ mod tests {
     impl App {
         fn new() -> Option<App> {
             Some(App { engine: engine()?, composer: KoreanComposer::new(), text: String::new() })
+        }
+
+        fn vietnamese() -> Option<App> {
+            engine()?;
+            let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../mixed/data");
+            let engine = Korean::load_with_vietnamese(&data, &data.join("vi")).unwrap();
+            Some(App { engine, composer: KoreanComposer::new(), text: String::new() })
         }
 
         fn key(&mut self, key: Key) {
@@ -312,8 +345,12 @@ mod tests {
     }
 
     fn check(cases: &[(&str, &str)]) {
+        check_in(App::new, cases)
+    }
+
+    fn check_in(start: fn() -> Option<App>, cases: &[(&str, &str)]) {
         for (keys, want) in cases {
-            let Some(mut app) = App::new() else { return };
+            let Some(mut app) = start() else { return };
             assert_eq!(app.typed(keys), *want, "{keys}");
         }
     }
@@ -355,6 +392,53 @@ mod tests {
     }
 
     #[test]
+    fn types_vietnamese_and_korean() {
+        check_in(App::vietnamese, &[
+            ("tieengs Vieejt ", "tiếng Việt "),
+            ("anh owi, dkssudgktpdy", "anh ơi, 안녕하세요"),
+            ("Haf Nooijdptj ", "Hà Nội에서 "),
+            ("meetingdptj nois ", "meeting에서 nói "),
+            ("we still use some of the same names", "we still use some of the same names"),
+            ("nguwowif nguoiwf ddi", "người người đi"),
+            ("PR ", "PR "),
+            ("iff ", "if "),
+        ]);
+    }
+
+    #[test]
+    fn backspace_takes_vietnamese_letters() {
+        check_in(App::vietnamese, &[
+            ("tieengs<", "tiến"),
+            ("tieengs<<<eengs ", "tiếng "),
+            ("tieengs <<", "tiến"),
+            ("Vieejt<<<<<", ""),
+            ("ddi<<", ""),
+            ("nguwowif<<", "ngư"),
+            ("Haf Nooijdptj<<<<", "Hà Nội"),
+            ("Haf Nooijdptj<<<<<", "Hà Nộ"),
+        ]);
+    }
+
+    #[test]
+    fn vietnamese_switched_by_hand_is_learned() {
+        let Some(mut app) = App::vietnamese() else { return };
+        assert_eq!(app.typed("dkssud~"), "dkssud");
+        app.composer.end();
+        app.text.clear();
+        assert_eq!(app.typed("dkssud "), "dkssud ");
+        app.composer.end();
+        app.text.clear();
+        // Korean, Vietnamese, English and round again, but only what makes sense.
+        for (keys, want) in [("its", ["ít", "its", "ít"]), ("dof", ["dò", "앨", "dò"]), ("dkssud", ["안녕", "dkssud", "안녕"])] {
+            let Some(mut app) = App::vietnamese() else { return };
+            app.typed(keys);
+            let round = want.map(|_| app.typed("~").to_string());
+            let at = round.iter().position(|t| t == want[0]).unwrap();
+            assert!(round[at..].iter().zip(want).all(|(a, b)| a == b), "{keys}: {round:?}");
+        }
+    }
+
+    #[test]
     fn switching_by_hand_is_learned() {
         let Some(mut app) = App::new() else { return };
         let first = app.typed("workdptj ").to_string();
@@ -392,14 +476,22 @@ mod tests {
     /// that is long enough to be let go of stays.
     #[test]
     fn the_app_shows_what_the_composer_thinks() {
-        let Some(mut app) = App::new() else { return };
-        let keys: Vec<char> = "dkssudgktpdymeetingdptjworkto(~) <<<<  .'3QTA".chars().collect();
+        random_keys(App::new(), "dkssudgktpdymeetingdptjworkto(~) <<<<  .'3QTA");
+        random_keys(App::vietnamese(), "dkssudtieengsddwowjcfrxjaeou(~) <<<<  .'3QTA");
+        random_keys(App::vietnamese(), "tieengsddwfa <<");
+        random_keys(App::vietnamese(), "cosntoihdba  <<<");
+    }
+
+    fn random_keys(app: Option<App>, keys: &str) {
+        let Some(mut app) = app else { return };
+        let keys: Vec<char> = keys.chars().collect();
         let mut seed = 7u64;
         for _ in 0..6000 {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
             app.typed(&keys[(seed >> 33) as usize % keys.len()].to_string());
             assert!(app.text.ends_with(&app.composer.screen), "{:?} / {:?}", app.text, app.composer.screen);
             assert!(app.composer.keys.len() <= MAX_KEYS + 1);
+            assert_eq!(app.composer.render(&app.engine), app.composer.screen, "{:?}", app.composer.keys);
         }
     }
 

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use super::hangul;
 use super::model::{pair, triple, ENGLISH, IDS, LETTER, NUMBER, SPACE};
-use crate::Lm;
+use crate::{viet, Lm};
 
 /// What follows an English word, and how often in a thousand. Sentences with
 /// English in them are too rare to learn this from.
@@ -84,9 +84,37 @@ pub fn train<'a>(sentences: impl Iterator<Item = &'a str>, extra: &str) -> Lm {
     lm
 }
 
+/// `sentence` with its Vietnamese as Telex keys.
+fn telex(sentence: &str) -> String {
+    let latin = |c: char| c.is_alphabetic() && (c.is_ascii() || viet::strip(&c.to_string()).is_ascii());
+    let mut out = String::new();
+    let mut rest = sentence;
+    while let Some(c) = rest.chars().next() {
+        let n = rest.find(|c| !latin(c)).unwrap_or(rest.len());
+        let (word, after) = rest.split_at(if n == 0 { c.len_utf8() } else { n });
+        rest = after;
+        let lower = word.to_lowercase();
+        if n == 0 || word.is_ascii() || !viet::is_syllable(&lower) {
+            out += word;
+            continue;
+        }
+        let keys = viet::to_telex(&lower);
+        let capitals = word.chars().filter(|c| c.is_uppercase()).count();
+        match capitals {
+            0 => out += &keys,
+            1 => {
+                out.push(keys.as_bytes()[0].to_ascii_uppercase() as char);
+                out += &keys[1..];
+            }
+            _ => out += &keys.to_ascii_uppercase(),
+        }
+    }
+    out
+}
+
 /// The keys that type a sentence, `None` if it has characters the keyboard
 /// doesn't.
 pub fn keys_for(sentence: &str) -> Option<String> {
-    let keys = hangul::keys_of(sentence);
+    let keys = hangul::keys_of(&telex(sentence));
     keys.bytes().all(|b| b == b' ' || b.is_ascii_graphic()).then_some(keys)
 }

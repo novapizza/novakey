@@ -19,7 +19,7 @@ public static class W {
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
 }
 "@
-$EnVi, $EnJa, $ViJa, $EnKo = 0, 1, 2, 3
+$EnVi, $EnJa, $ViJa, $EnKo, $ViKo = 0, 1, 2, 3, 4
 $script:failed = 0
 function Pump($ms) {
     $end = (Get-Date).AddMilliseconds($ms)
@@ -161,6 +161,13 @@ try {
     Run "backspace" @("dkssud", "{BACKSPACE}", "{ENTER}") "안녀`r`n"
     Run "syllable" @("dkssud ", "{BACKSPACE 2}", "{ENTER}") "안`r`n"
     Run "other language" @("dkssud", "+ ", "{ENTER}") "dkssud`r`n"
+
+    "--- Vietnamese + Korean"
+    Set-Pair $ViKo
+    Run "both" @("tieengs Vieejt, dkssudgktpdy", "{ENTER}") "tiếng Việt, 안녕하세요`r`n"
+    Run "ending" @("Haf Nooijdptj hopj meeting nhes", "{ENTER}") "Hà Nội에서 họp meeting nhé`r`n"
+    Run "backspace" @("tieengs", "{BACKSPACE 3}", "eengs", "{ENTER}") "tiếng`r`n"
+    Run "other reading" @("its", "+ ", "{ENTER}") "ít`r`n"
 
     "--- 20 switches"
     Set-Pair $EnVi; Pump 500

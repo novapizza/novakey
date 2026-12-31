@@ -7,11 +7,15 @@
 //! with a Korean ending (`model.rs`). The languages of the runs before and
 //! after it count too, so the best line as a whole wins.
 //!
+//! Vietnamese + Korean is the same with one more way to read a run: a syllable in
+//! Telex (`vi.rs`). English words among it stay as typed.
+//!
 //! This shares only file formats and `UserDict` with the Japanese engine.
 
 pub mod hangul;
 pub mod model;
 pub mod train;
+pub mod vi;
 
 use std::fs;
 use std::io;
@@ -19,6 +23,7 @@ use std::path::Path;
 
 use crate::{Lm, UserDict};
 use hangul::Unit;
+use vi::Telex;
 use model::{Syllables, Words, ENGLISH, NUMBER, SPACE};
 
 /// Files of the Korean pack.
@@ -37,6 +42,10 @@ pub enum Reading {
     Ending(usize),
     /// This much Korean, then English: 신규API.
     Starting(usize),
+    /// A Vietnamese syllable, in the Vietnamese + Korean pair only.
+    Vietnamese,
+    /// This much Vietnamese, then a Korean ending: Nội에서.
+    VietnameseEnding(usize),
 }
 
 /// A run of letters in the keys.
@@ -48,12 +57,17 @@ pub struct Run {
     pub text: String,
 }
 
+const CLASSES: usize = 4;
+
+/// A Vietnamese syllable that costs more is rare: about 1 in 8000 words.
+const RARE: f32 = 9.0;
+
 /// All in the unit of the models: 1 is a factor of e.
 #[derive(Clone, Debug)]
 pub struct Params {
     /// `next[a][b]`: a run read as `b` after one read as `a`. In order: Korean,
-    /// English, both; and first the start of the line.
-    pub next: [[f32; 3]; 4],
+    /// English, Korean and another, Vietnamese; and first the start of the line.
+    pub next: [[f32; CLASSES]; CLASSES + 1],
     /// A word like "to" with no English next to it, or with a Korean ending.
     pub small: f32,
     /// The same word after English: 내 새 is not "so to".
@@ -68,19 +82,45 @@ pub struct Params {
     pub glued: [f32; 2],
     /// The other language after a hyphen: co-founder, Mapo-gu.
     pub hyphen: f32,
+    /// Vietnamese on either side of one: Ji-hoon.
+    pub hyphen_vietnamese: f32,
+    /// Vietnamese in capitals only (UX is not Ũ), and a rare syllable that is
+    /// also an English word (docs is not dóc).
+    pub doubtful: f32,
     /// What a pick by the user is worth.
     pub learned: f32,
+    /// And what such a pick costs at most, however odd the word.
+    pub taught: f32,
     /// A unit right after a number: 500g, 3pm.
     pub unit: f32,
     /// One capital with a Korean ending: A는, K님.
     pub letter: f32,
 }
 
+fn costs(shares: [[f32; CLASSES]; CLASSES + 1]) -> [[f32; CLASSES]; CLASSES + 1] {
+    shares.map(|row| row.map(|p| -p.ln()))
+}
+
+impl Params {
+    /// With Vietnamese: every syllable is a word, so one is mostly followed by another.
+    fn vietnamese() -> Params {
+        Params {
+            next: costs([
+                [0.40, 0.12, 0.05, 0.43],
+                [0.80, 0.06, 0.04, 0.10],
+                [0.10, 0.62, 0.04, 0.24],
+                [0.68, 0.08, 0.07, 0.17],
+                [0.05, 0.07, 0.02, 0.86],
+            ]),
+            ..Params::default()
+        }
+    }
+}
+
 impl Default for Params {
     fn default() -> Self {
-        let cost = |row: [f32; 3]| row.map(|p| -p.ln());
         Params {
-            next: [cost([0.80, 0.15, 0.05]), cost([0.88, 0.07, 0.05]), cost([0.25, 0.68, 0.07]), cost([0.85, 0.09, 0.06])],
+            next: costs([[0.80, 0.15, 0.05, 0.0], [0.88, 0.07, 0.05, 0.0], [0.25, 0.68, 0.07, 0.0], [0.85, 0.09, 0.06, 0.0], [0.0; 4]]),
             small: 6.0,
             small_chain: 2.0,
             starting: 9.0,
@@ -88,7 +128,10 @@ impl Default for Params {
             idle_shift: 6.0,
             glued: [14.0, 5.0],
             hyphen: 7.0,
+            hyphen_vietnamese: 10.0,
+            doubtful: 3.0,
             learned: 9.0,
+            taught: 1.0,
             unit: 1.5,
             letter: 6.0,
         }
@@ -98,6 +141,8 @@ impl Default for Params {
 pub struct Korean {
     syllables: Syllables,
     words: Words,
+    /// `None` for English + Korean.
+    pub telex: Option<Telex>,
     pub params: Params,
     pub user: UserDict,
 }
@@ -107,17 +152,8 @@ fn class(reading: Reading) -> usize {
     match reading {
         Reading::Korean => 0,
         Reading::English => 1,
-        Reading::Ending(_) | Reading::Starting(_) => 2,
-    }
-}
-
-/// The text of `keys` under this reading.
-pub fn text(keys: &str, reading: Reading) -> String {
-    match reading {
-        Reading::Korean => hangul::text(keys),
-        Reading::English => keys.to_string(),
-        Reading::Ending(at) => format!("{}{}", &keys[..at], hangul::text(&keys[at..])),
-        Reading::Starting(at) => format!("{}{}", hangul::text(&keys[..at]), &keys[at..]),
+        Reading::Ending(_) | Reading::Starting(_) | Reading::VietnameseEnding(_) => 2,
+        Reading::Vietnamese => 3,
     }
 }
 
@@ -158,12 +194,31 @@ impl Korean {
         Korean::new(lm, &read(WORDS_FILE)?, &read(EXTRA_FILE)?)
     }
 
+    /// Vietnamese + Korean. `vi`: the folder with the Vietnamese data.
+    pub fn load_with_vietnamese(dir: &Path, vi: &Path) -> io::Result<Korean> {
+        let telex = Some(Telex::load(vi)?);
+        Ok(Korean { telex, params: Params::vietnamese(), ..Korean::load(dir)? })
+    }
+
     pub fn new(lm: Lm, words: &str, extra: &str) -> io::Result<Korean> {
         let words = Words::new(words, extra);
         if words.is_empty() {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "no English words"));
         }
-        Ok(Korean { syllables: Syllables::new(lm)?, words, params: Params::default(), user: UserDict::new() })
+        Ok(Korean { syllables: Syllables::new(lm)?, words, telex: None, params: Params::default(), user: UserDict::new() })
+    }
+
+    /// The text of `keys` under this reading.
+    pub fn text(&self, keys: &str, reading: Reading) -> String {
+        let vietnamese = |keys: &str| self.telex.as_ref().map_or_else(|| keys.to_string(), |t| t.text(keys));
+        match reading {
+            Reading::Korean => hangul::text(keys),
+            Reading::English => keys.to_string(),
+            Reading::Vietnamese => vietnamese(keys),
+            Reading::Ending(at) => format!("{}{}", &keys[..at], hangul::text(&keys[at..])),
+            Reading::Starting(at) => format!("{}{}", hangul::text(&keys[..at]), &keys[at..]),
+            Reading::VietnameseEnding(at) => vietnamese(&keys[..at]) + &hangul::text(&keys[at..]),
+        }
     }
 
     /// Read `keys`. What is not a letter stays as typed and is in no run.
@@ -172,10 +227,12 @@ impl Korean {
     pub fn convert(&self, keys: &str, locks: &[(usize, Reading)]) -> Vec<Run> {
         let runs = runs(keys);
         // Best cost and way back for each class of each run.
-        let mut best: Vec<[(f32, Reading, usize); 3]> = Vec::with_capacity(runs.len());
+        let mut best: Vec<[(f32, Reading, usize); CLASSES]> = Vec::with_capacity(runs.len());
         let mut small = false;
+        // The syllable without marks, if the run can be one.
+        let mut syllable = None;
         for (i, &(start, end)) in runs.iter().enumerate() {
-            let mut now = [(f32::INFINITY, Reading::English, 0); 3];
+            let mut now = [(f32::INFINITY, Reading::English, 0); CLASSES];
             let lock = locks.iter().find(|l| l.0 == start).map(|l| l.1);
             self.readings(keys, start, end, lock, |reading, cost| {
                 let c = class(reading);
@@ -185,14 +242,21 @@ impl Korean {
             });
             let small_before = small;
             let hyphen = i > 0 && &keys[runs[i - 1].1..start] == "-";
+            let syllable_before = syllable;
+            syllable = self.telex.as_ref().filter(|_| end < keys.len()).and_then(|t| t.id(&keys[start..end]));
+            let follows = match (&self.telex, syllable_before, syllable) {
+                (Some(t), Some(a), Some(b)) if &keys[runs[i - 1].1..start] == " " => t.follows(a, b),
+                _ => 0.0,
+            };
             small = lock.is_none() && self.words.is_small(&keys[start..end].to_ascii_lowercase());
             for (c, slot) in now.iter_mut().enumerate() {
                 // `p` was such a word itself, after no English, and now comes Korean.
                 let lone = |p: usize| p == 1 && c != 1 && small_before && best[i - 1][1].2 != 1;
-                // An ending is Korean, so only its start counts.
-                let changes = |p: usize| hyphen && (p == 1 && c == 0 || p == 0 && c != 0);
-                let apart = |p: usize| if changes(p) { self.params.hyphen } else { 0.0 };
-                let next = |p: usize| self.params.next[p + 1][c] + apart(p) + match small && c == 1 {
+                // An ending is Korean, so only its start counts. Vietnamese has no
+                // hyphens: Ji-hoon is no hôn.
+                let changes = |p: usize| hyphen && (p == 1 && c == 0 || p == 0 && matches!(c, 1 | 2));
+                let apart = |p: usize| if hyphen && (p == 3 || c == 3) { self.params.hyphen_vietnamese } else if changes(p) { self.params.hyphen } else { 0.0 };
+                let next = |p: usize| self.params.next[p + 1][c] + apart(p) - if p == 3 && c == 3 { follows } else { 0.0 } + match small && c == 1 {
                     _ if lone(p) => self.params.small,
                     true if p == 1 => self.params.small_chain,
                     true => self.params.small,
@@ -200,7 +264,7 @@ impl Korean {
                 };
                 let (before, from) = match i.checked_sub(1).map(|p| &best[p]) {
                     None => (self.params.next[0][c], usize::MAX),
-                    Some(last) => (0..3).map(|p| (last[p].0 + next(p), p)).min_by(|a, b| a.0.total_cmp(&b.0)).unwrap(),
+                    Some(last) => (0..CLASSES).map(|p| (last[p].0 + next(p), p)).min_by(|a, b| a.0.total_cmp(&b.0)).unwrap(),
                 };
                 slot.0 += before;
                 slot.2 = from;
@@ -208,10 +272,10 @@ impl Korean {
             best.push(now);
         }
         let mut out = Vec::with_capacity(runs.len());
-        let mut at = best.last().map_or(0, |l| (0..3).min_by(|&a, &b| l[a].0.total_cmp(&l[b].0)).unwrap());
+        let mut at = best.last().map_or(0, |l| (0..CLASSES).min_by(|&a, &b| l[a].0.total_cmp(&l[b].0)).unwrap());
         for (i, &(start, end)) in runs.iter().enumerate().rev() {
             let (_, reading, from) = best[i][at];
-            out.push(Run { start, end, reading, text: text(&keys[start..end], reading) });
+            out.push(Run { start, end, reading, text: self.text(&keys[start..end], reading) });
             at = from;
         }
         out.reverse();
@@ -247,16 +311,27 @@ impl Korean {
         let context = if number { NUMBER } else { SPACE };
 
         let lower = run.to_ascii_lowercase();
-        let learned = |key: &str, korean: bool| {
+        let learned = |key: &str, kind: crate::Kind| {
             let ids = self.user.lookup(key).unwrap_or_default();
-            let picked = ids.iter().map(|&i| &self.user.items[i as usize]).any(|it| !it.removed && (it.kind == crate::Kind::Ko) == korean);
-            if picked { self.params.learned } else { 0.0 }
+            let picked = ids.iter().map(|&i| &self.user.items[i as usize]).any(|it| !it.removed && it.kind == kind);
+            picked
         };
-        let english = |at: usize, open: bool| self.words.cost(&lower[..at], open) + self.capitals(&run[..at]) - learned(&run[..at], false);
+        let taught = |cost: f32, key: &str, kind: crate::Kind| if learned(key, kind) { (cost - self.params.learned).min(self.params.taught) } else { cost };
+        let english = |at: usize, open: bool| taught(self.words.cost(&lower[..at], open) + self.capitals(&run[..at]), &run[..at], crate::Kind::En);
 
         let unit = number && UNITS.contains(&run);
         add(Reading::English, if unit { self.params.unit } else { english(run.len(), open) });
-        add(Reading::Korean, self.korean(run, context, open) + glued_before.max(glued_after) - learned(run, true));
+        add(Reading::Korean, taught(self.korean(run, context, open), run, crate::Kind::Ko) + glued_before.max(glued_after));
+        let vietnamese = |at: usize, open: bool| {
+            let (keys, cost) = (&run[..at], self.telex.as_ref()?.cost(&run[..at], open)?);
+            let capitals = at > 1 && keys.bytes().all(|b| b.is_ascii_uppercase());
+            let rare = !open && cost > RARE && self.words.has(&lower[..at]);
+            let doubt = if capitals || rare { self.params.doubtful } else { 0.0 };
+            Some(taught(cost + doubt + self.capitals(keys), keys, crate::Kind::Vi))
+        };
+        if let Some(cost) = vietnamese(run.len(), open) {
+            add(Reading::Vietnamese, cost + glued_before.max(glued_after));
+        }
         for at in 1..run.len() {
             // One letter with an ending has to be a capital: A는, B팀.
             let letter = at == 1;
@@ -266,6 +341,9 @@ impl Korean {
                 let small = if self.words.is_small(&lower[..at]) { self.params.small } else { 0.0 };
                 let start = if letter { self.params.letter } else { small + english(at, false) };
                 add(Reading::Ending(at), start + self.korean(&run[at..], ENGLISH, open) + glued_after);
+            }
+            if let Some(cost) = (at > 1).then(|| vietnamese(at, false)).flatten() {
+                add(Reading::VietnameseEnding(at), cost + self.korean(&run[at..], ENGLISH, open) + glued_before.max(glued_after));
             }
             if run[at..].bytes().next().is_some_and(|b| b.is_ascii_uppercase()) && run.len() - at > 1 {
                 let units = hangul::read(&run[..at]);
@@ -301,6 +379,19 @@ impl Korean {
 
     /// The other way to read this run, for a switch by hand.
     pub fn other(&self, keys: &str, run: &Run) -> Reading {
+        let typed = &keys[run.start..run.end];
+        if let Some(telex) = &self.telex {
+            // Three ways to read it, so go round: Korean, Vietnamese, English. What
+            // makes no sense is left out: "its" goes straight to ít.
+            let vietnamese = telex.cost(typed, false).is_some() && telex.text(typed) != typed;
+            let whole = hangul::read(typed).iter().all(|u| matches!(u.kind, hangul::UnitKind::Syllable { .. }));
+            match run.reading {
+                Reading::Korean if vietnamese => return Reading::Vietnamese,
+                Reading::Vietnamese if vietnamese && self.words.has(&typed.to_ascii_lowercase()) => return Reading::English,
+                Reading::English if vietnamese && !whole => return Reading::Vietnamese,
+                _ => {}
+            }
+        }
         if run.reading != Reading::Korean {
             return Reading::Korean;
         }
@@ -312,6 +403,7 @@ impl Korean {
             let sensible = match reading {
                 Reading::Korean => false,
                 Reading::Ending(at) => word(at),
+                Reading::VietnameseEnding(_) => true,
                 _ => true,
             };
             if sensible && cost < best.0 {
@@ -323,15 +415,21 @@ impl Korean {
 
     /// Remember that the user wants `keys` (one run) read this way.
     pub fn learn(&mut self, keys: &str, reading: Reading) {
-        let (key, korean) = match reading {
-            Reading::Korean => (keys, true),
-            Reading::English => (keys, false),
-            Reading::Ending(at) => (&keys[..at], false),
+        use crate::Kind;
+        let (key, kind) = match reading {
+            Reading::Korean => (keys, Kind::Ko),
+            Reading::English => (keys, Kind::En),
+            Reading::Vietnamese => (keys, Kind::Vi),
+            Reading::Ending(at) => (&keys[..at], Kind::En),
+            Reading::VietnameseEnding(at) => (&keys[..at], Kind::Vi),
             Reading::Starting(_) => return,
         };
-        let hangul = hangul::text(key);
-        let (surface, other, kind) = if korean { (hangul.as_str(), key, crate::Kind::Ko) } else { (key, hangul.as_str(), crate::Kind::En) };
-        self.user.forget(key, other);
+        let text = |reading| self.text(key, reading);
+        let all = [(Kind::Ko, text(Reading::Korean)), (Kind::En, key.to_string()), (Kind::Vi, text(Reading::Vietnamese))];
+        let surface = all.iter().find(|t| t.0 == kind).map_or(key, |t| &t.1);
+        for (_, other) in all.iter().filter(|t| t.1 != *surface) {
+            self.user.forget(key, other);
+        }
         self.user.record(key, surface, kind, 0, 0, 0, 1, None);
     }
 }

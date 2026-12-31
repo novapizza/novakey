@@ -41,6 +41,14 @@ jpk eval-ko -v tests/ko/work_tune.txt tests/ko/english.txt tests/ko/holdout.txt
 jpk convert-ko "meetingdptj qhkdy"
 ```
 
+Vietnamese + Korean is the same engine with `vi.rs`, which scores letters as a
+Vietnamese syllable in Telex from `data/vi`. `JPK_PAIR=vi` turns it on here. Tune on
+`vi_tune.txt` and judge by `vi_check.txt`:
+
+```
+JPK_PAIR=vi jpk eval-ko -v tests/ko/vi_tune.txt tests/ko/vi_check.txt tests/ko/holdout.txt
+```
+
 ## Checking a change
 
 From `crossplatform/`:

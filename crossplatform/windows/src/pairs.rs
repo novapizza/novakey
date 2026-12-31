@@ -30,11 +30,13 @@ pub enum PairId {
     ViJa,
     /// English + Korean.
     EnKo,
+    /// Vietnamese + Korean.
+    ViKo,
 }
 
 impl PairId {
     /// Every pair, in the order the menus list them.
-    pub const ALL: [PairId; 4] = [PairId::EnVi, PairId::EnJa, PairId::ViJa, PairId::EnKo];
+    pub const ALL: [PairId; 5] = [PairId::EnVi, PairId::EnJa, PairId::ViJa, PairId::EnKo, PairId::ViKo];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -42,6 +44,7 @@ impl PairId {
             PairId::EnJa => "English + Japanese",
             PairId::ViJa => "Vietnamese + Japanese",
             PairId::EnKo => "English + Korean",
+            PairId::ViKo => "Vietnamese + Korean",
         }
     }
 
@@ -52,6 +55,7 @@ impl PairId {
             PairId::EnJa => "Japanese",
             PairId::ViJa => "Vietnamese + Japanese",
             PairId::EnKo => "Korean",
+            PairId::ViKo => "Vietnamese + Korean",
         }
     }
 
@@ -62,6 +66,7 @@ impl PairId {
             PairId::EnJa => "日本語",
             PairId::ViJa => "Việt + 日本語",
             PairId::EnKo => "한국어",
+            PairId::ViKo => "Việt + 한국어",
         }
     }
 
@@ -72,6 +77,7 @@ impl PairId {
             PairId::EnJa => "あ",
             PairId::ViJa => "VJ",
             PairId::EnKo => "한",
+            PairId::ViKo => "VK",
         }
     }
 
@@ -82,6 +88,7 @@ impl PairId {
             PairId::EnJa => "JP",
             PairId::ViJa => "VN/JP",
             PairId::EnKo => "KR",
+            PairId::ViKo => "VN/KR",
         }
     }
 
@@ -92,12 +99,17 @@ impl PairId {
             PairId::EnJa => "Romaji",
             PairId::ViJa => "Telex + Romaji",
             PairId::EnKo => "2-beolsik",
+            PairId::ViKo => "Telex + 2-beolsik",
         }
     }
 
     /// Whether the pair has Vietnamese, so the Telex options matter.
     pub fn has_telex(self) -> bool {
-        matches!(self, PairId::EnVi | PairId::ViJa)
+        matches!(self, PairId::EnVi | PairId::ViJa | PairId::ViKo)
+    }
+
+    pub fn has_korean(self) -> bool {
+        matches!(self, PairId::EnKo | PairId::ViKo)
     }
 
     /// Whether the pair reads whole sentences, with data that is downloaded.
@@ -111,6 +123,7 @@ impl PairId {
             PairId::EnJa => 1,
             PairId::ViJa => 2,
             PairId::EnKo => 3,
+            PairId::ViKo => 4,
         }
     }
 
@@ -124,6 +137,7 @@ impl PairId {
         match self {
             PairId::ViJa => "user-vi.tsv",
             PairId::EnKo => "user-ko.tsv",
+            PairId::ViKo => "user-vi-ko.tsv",
             PairId::EnVi | PairId::EnJa => "user.tsv",
         }
     }
@@ -204,8 +218,13 @@ impl ComposePair {
     }
 
     pub fn set_telex(&mut self, options: TelexOptions) {
-        if let Brain::Japanese { engine, .. } = &mut self.brain {
-            engine.vi.telex = options;
+        match &mut self.brain {
+            Brain::Japanese { engine, .. } => engine.vi.telex = options,
+            Brain::Korean { engine, .. } => {
+                if let Some(telex) = &mut engine.telex {
+                    telex.options = options;
+                }
+            }
         }
     }
 
@@ -247,10 +266,10 @@ impl Learning {
 /// The pack both Japanese pairs need, and its files.
 const JA_PACK: &str = "ja";
 const JA_FILES: [&str; 3] = [loader::DICT_FILE, loader::LM_FILE, loader::ENLM_FILE];
-/// The extra pack of Vietnamese + Japanese.
+/// The extra pack of Vietnamese + Japanese and Vietnamese + Korean.
 const VI_PACK: &str = "vi-mixed";
 const VI_FILES: [&str; 3] = ["vi/syllables.tsv", "vi/marked.tsv", "vi/vi.lm"];
-/// The pack of English + Korean.
+/// The pack both Korean pairs need.
 const KO_PACK: &str = "ko";
 const KO_FILES: [&str; 3] = [ko::MODEL_FILE, ko::WORDS_FILE, ko::EXTRA_FILE];
 
@@ -266,6 +285,7 @@ fn needed_packs(pair: PairId) -> Vec<Pack> {
         PairId::EnJa => vec![Pack::pinned(JA_PACK, &JA_FILES)],
         PairId::ViJa => vec![Pack::pinned(JA_PACK, &JA_FILES), Pack::pinned(VI_PACK, &VI_FILES)],
         PairId::EnKo => vec![Pack::pinned(KO_PACK, &KO_FILES)],
+        PairId::ViKo => vec![Pack::pinned(KO_PACK, &KO_FILES), Pack::pinned(VI_PACK, &VI_FILES)],
     }
 }
 
@@ -301,8 +321,12 @@ fn load_from(pair: PairId, app_dir: &Path) -> Result<ComposePair, String> {
     }
     let main = dirs.first().ok_or("It needs no language data.")?;
     let damaged = || format!("Its language data is damaged.\n\nFolder: {}", main.display());
-    let brain = if pair == PairId::EnKo {
-        let engine = ko::Korean::load(main).map_err(|_| damaged())?;
+    let brain = if pair.has_korean() {
+        let engine = match dirs.get(1) {
+            Some(vi) => ko::Korean::load_with_vietnamese(main, &vi.join(loader::VI_DIR)),
+            None => ko::Korean::load(main),
+        };
+        let engine = engine.map_err(|_| damaged())?;
         Brain::Korean { engine, composer: KoreanComposer::new() }
     } else {
         Brain::Japanese { engine: load_japanese(main, dirs.get(1)).ok_or_else(damaged)?, composer: Composer::new() }
@@ -459,6 +483,28 @@ pub mod tests {
         assert_eq!(data.load(PairId::EnKo).unwrap().user().len(), 1);
     }
 
+    #[test]
+    fn loads_vietnamese_with_korean() {
+        let data = TempAppData::new("vi-ko");
+        if !data.install_packs() {
+            return;
+        }
+        let mut pair = data.load(PairId::ViKo).unwrap();
+        assert_eq!(typed(&mut pair, "Haf Nooijdptj hopj meeting nhes"), "Hà Nội에서 họp meeting nhé");
+        pair.end();
+        // The Telex options count here too.
+        assert_eq!(typed(&mut pair, "anh twf "), "anh twf ");
+        pair.end();
+        pair.set_telex(TelexOptions { quick: true, deferred: false });
+        assert_eq!(typed(&mut pair, "anh twf "), "anh từ ");
+        // What it learns goes to a file of its own.
+        assert_ne!(pair.key(Key::ShiftSpace), Outcome::PassThrough);
+        assert!(pair.note_learned());
+        pair.take_unsaved().unwrap().write();
+        assert!(data.app_dir().join("user-vi-ko.tsv").is_file());
+        assert!(!data.app_dir().join("user-ko.tsv").exists());
+    }
+
     /// A copy or download that was cut off must give an error, not a crash.
     #[test]
     fn cut_off_files_are_an_error() {
@@ -472,6 +518,7 @@ pub mod tests {
             (JA_PACK, JA_FILES[2], PairId::EnJa),
             (VI_PACK, VI_FILES[2], PairId::ViJa),
             (KO_PACK, KO_FILES[0], PairId::EnKo),
+            (VI_PACK, VI_FILES[2], PairId::ViKo),
         ] {
             let path = data.pack_dir(pack, &[]).join(file);
             let whole = fs::read(&path).unwrap();
@@ -509,6 +556,10 @@ pub mod tests {
         assert_eq!(hits(), 2);
         let mut ko = get(PairId::EnKo, &server.url).ok().unwrap();
         assert_eq!(typed(&mut ko, "dkssudgktpdy"), "안녕하세요");
+        assert_eq!(hits(), 3);
+        // Both its packs are there already.
+        let mut vi = get(PairId::ViKo, "http://127.0.0.1:1").ok().unwrap();
+        assert_eq!(typed(&mut vi, "tieengs Vieejt, dkssudgktpdy"), "tiếng Việt, 안녕하세요");
         assert_eq!(hits(), 3);
         let nowhere = "http://127.0.0.1:1";
         assert!(get(PairId::EnJa, nowhere).is_ok(), "installed: no network needed");

@@ -1,7 +1,7 @@
 //! Types every line of stdin the way the app does and prints what a text field
 //! ends up with, one line each. How much text each key took back goes to stderr.
 //!
-//!   type_lines en|vi|ko < keys.txt        (used by tests/run_passages.py)
+//!   type_lines en|vi|ko|vi-ko < keys.txt        (used by tests/run_passages.py)
 
 use jpk_compose::{Composer, Key, KoreanComposer, Outcome};
 use jpkcore::WordLang;
@@ -11,8 +11,13 @@ use std::time::Instant;
 
 fn main() {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../mixed/data");
-    if std::env::args().nth(1).as_deref() == Some("ko") {
-        let mut engine = jpkcore::Korean::load(&data).expect("engine data");
+    let korean = match std::env::args().nth(1).as_deref() {
+        Some("ko") => Some(jpkcore::Korean::load(&data)),
+        Some("vi-ko") => Some(jpkcore::Korean::load_with_vietnamese(&data, &data.join("vi"))),
+        _ => None,
+    };
+    if let Some(engine) = korean {
+        let mut engine = engine.expect("engine data");
         return type_all(|| {
             let mut c = KoreanComposer::new();
             move |engine: &mut jpkcore::Korean, key| c.key(engine, key)
@@ -21,7 +26,7 @@ fn main() {
     let lang = match std::env::args().nth(1).as_deref() {
         Some("en") => WordLang::English,
         Some("vi") => WordLang::Vietnamese,
-        _ => panic!("usage: type_lines en|vi|ko"),
+        _ => panic!("usage: type_lines en|vi|ko|vi-ko"),
     };
     let mut engine = jpkcore::loader::load_engine_pair(&data, lang).expect("engine data");
     type_all(|| {

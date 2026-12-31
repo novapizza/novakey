@@ -30,7 +30,8 @@ USAGE:
 Dictionary path: $JPK_DICT or data/jpk.dict
 User learning:   $JPK_USER or data/user.tsv
 Word-pair model: $JPK_LM or data/jpk.lm (set JPK_NO_LM=1 to disable)
-Language pair:   English + Japanese; JPK_PAIR=vi for Vietnamese + Japanese (data/vi)";
+Language pair:   English + Japanese; JPK_PAIR=vi for Vietnamese + Japanese, and
+                 in eval-ko and convert-ko for Vietnamese + Korean (data/vi)";
 
 fn dict_path() -> PathBuf {
     env::var("JPK_DICT").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from("data/jpk.dict"))
@@ -193,7 +194,9 @@ fn load_engine_with_user() -> Engine {
 }
 
 fn load_korean() -> ko::Korean {
-    ko::Korean::load(Path::new("data")).unwrap_or_else(|e| {
+    let data = Path::new("data");
+    let engine = if env::var("JPK_PAIR").is_ok_and(|v| v == "vi") { ko::Korean::load_with_vietnamese(data, &data.join("vi")) } else { ko::Korean::load(data) };
+    engine.unwrap_or_else(|e| {
         eprintln!("cannot load the Korean data: {e}\nrun `jpk train-ko` first");
         std::process::exit(1);
     })

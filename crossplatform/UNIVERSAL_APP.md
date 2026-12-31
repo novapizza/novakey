@@ -14,6 +14,7 @@ and a thin native app for each OS.
 | English + Japanese | JPKeyboard | In place, by sentence | In NovaKey, not released |
 | Vietnamese + Japanese | JPKeyboard | In place, by sentence | In NovaKey, early version |
 | English + Korean | `mixed/src/ko` | In place, by sentence | In NovaKey, early version |
+| Vietnamese + Korean | `mixed/src/ko` | In place, by sentence | In NovaKey, early version |
 | English + Chinese | New module | Not decided | Scope not decided |
 
 - **In place:** letters go straight into the app, and NovaKey fixes them with
@@ -262,7 +263,9 @@ For native typists on the 2-beolsik layout. It has its own small engine instead
 of the shared one that plan describes: keys give Hangul by fixed rules, so it
 only decides which letters are Korean and which are English.
 - [x] Engine, model and test sets (`mixed/README.md`), composer, Windows pair.
-- [ ] Upload `ko-1.zip` to the packs bucket. Until then choosing the pair fails.
+- [x] Vietnamese + Korean: the same engine with Telex as one more reading. It needs
+      the `ko` pack and the published `vi-mixed` pack.
+- [ ] Upload `ko-1.zip` to the packs bucket. Until then choosing either pair fails.
 - [ ] Run `windows/tests/e2e.ps1`, and try it with Windows' own Korean keyboard on.
 - [ ] By hand in Slack, Teams, Chrome, Word and Windows Terminal: almost every
       key rewrites the last syllable.
