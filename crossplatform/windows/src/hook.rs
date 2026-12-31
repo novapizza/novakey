@@ -38,6 +38,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use jpk_compose::{Key, List, Outcome};
+use jpkcore::viet::TelexOptions;
 use novakey_core::{Abbreviations, EngineResult, KeyClass, TelexEngine, WordTracker};
 
 use crate::hotkey::ComboWatcher;
@@ -185,7 +186,7 @@ struct HookState {
     /// The word being typed, for abbreviations: whether it started at a clean
     /// boundary, and its letters while Vietnamese composition is off.
     word: WordTracker,
-    /// Engine options, kept for the next time English + Vietnamese is chosen.
+    /// Telex options, kept for the next time a pair with Vietnamese is chosen.
     quick_vietnamese: bool,
     deferred_diacritics: bool,
     /// Counts what the pairs that compose started, to tell a late answer about
@@ -253,9 +254,19 @@ impl HookState {
     }
 
     fn apply_options(&mut self) {
-        if let ActivePair::InPlace(engine) = &mut self.pair {
-            engine.set_quick_vietnamese(self.quick_vietnamese);
-            engine.set_deferred_diacritics(self.deferred_diacritics);
+        match &mut self.pair {
+            ActivePair::InPlace(engine) => {
+                engine.set_quick_vietnamese(self.quick_vietnamese);
+                engine.set_deferred_diacritics(self.deferred_diacritics);
+            }
+            ActivePair::Compose(pair) => {
+                pair.engine.vi.telex = TelexOptions {
+                    quick: self.quick_vietnamese,
+                    deferred: self.quick_vietnamese && self.deferred_diacritics,
+                };
+                // What is on the screen was read with the old options.
+                self.reset();
+            }
         }
     }
 
@@ -1072,12 +1083,40 @@ mod tests {
         let Some(mut state) = japanese("pick") else { return };
         compose(&mut state, &mut String::new(), "kinou");
         assert!(state.take_unsaved().is_none());
-        for vk in [VK_TAB, VK_RETURN] {
+        for vk in [VK_TAB, VK_TAB, VK_RETURN] {
             state.compose_key(press(vk.0), true, false);
         }
         assert!(state.outbox.learned);
         assert!(state.take_unsaved().is_some());
         assert!(state.take_unsaved().is_none());
+    }
+
+    #[test]
+    fn telex_options_reach_vietnamese_japanese() {
+        let data = TempAppData::new("options");
+        if !data.install_packs() {
+            return;
+        }
+        let mut state = HookState::new();
+        state.apply(Command::QuickVietnamese(true));
+        state.apply(Command::DeferredDiacritics(true));
+        state.apply(Command::Pair(ActivePair::Compose(Box::new(data.load(PairId::ViJa).unwrap()))));
+        let typed = |state: &mut HookState, keys: &str| {
+            state.reset();
+            let mut app = String::new();
+            compose(state, &mut app, keys);
+            app
+        };
+        assert_eq!(typed(&mut state, "did"), "đi");
+        assert_eq!(typed(&mut state, "tw"), "tư");
+        assert_eq!(typed(&mut state, "too"), "tô");
+        assert_eq!(typed(&mut state, "tooo"), "too");
+        assert_eq!(typed(&mut state, "konichiwa"), "こんにちは");
+        state.apply(Command::DeferredDiacritics(false));
+        assert_eq!(typed(&mut state, "did"), "did");
+        assert_eq!(typed(&mut state, "tw"), "tư");
+        state.apply(Command::QuickVietnamese(false));
+        assert_eq!(typed(&mut state, "tw"), "tw");
     }
 
     /// Bytes of memory only this process uses.

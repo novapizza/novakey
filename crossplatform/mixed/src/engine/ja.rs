@@ -115,6 +115,20 @@ impl Engine {
         ok[n]
     }
 
+    /// In spaced romaji a verb stem can end in the first t of っ (mot te,
+    /// dat ta). Look across the boundary but consume only the stem's t.
+    pub(super) fn ja_steps(&self, chars: &[char], sp: &[bool], pos: usize, lim: usize, steps: &mut Vec<(usize, Kana)>) {
+        self.romaji.steps(chars, pos, lim, steps);
+        if self.word_lang == WordLang::Vietnamese
+            && pos + 1 == lim
+            && chars[pos] == 't'
+            && matches!(chars.get(lim..lim + 2), Some(['t', 'a' | 'e' | 'o']))
+            && !sp[lim + 1]
+        {
+            steps.push((1, Kana::S("っ")));
+        }
+    }
+
     /// Japanese nodes starting at `s`: dictionary words reachable through
     /// romaji (step 1), and a hiragana fallback for one romaji step (step 2).
     pub(super) fn ja_nodes(&self, scan: &Scan, s: usize, lim: usize, nodes: &mut Vec<Node>, starts: &mut Vec<u32>, scratch: &mut Scratch) {
@@ -130,6 +144,26 @@ impl Engine {
         stack.clear();
         visited.clear();
         stack.push((s, 0));
+        // Accept phonetic greetings only as whole words. A general n -> nn
+        // or wa -> ha rule would change unrelated words such as kani and kawa.
+        let alias = if self.word_lang == WordLang::Vietnamese
+            && (s == 0 || scan.sp[s] || chars[s - 1].is_ascii_punctuation())
+            && matches!(chars[s].to_ascii_lowercase(), 'k' | 'w')
+        {
+            let word: String = chars[s..lim].iter().take_while(|c| c.is_ascii_alphanumeric()).map(char::to_ascii_lowercase).collect();
+            let reading = match word.as_str() {
+                "wa" if scan.sp[s] => Some("は"),
+                "konichiwa" | "konnichiwa" | "konichiha" => Some("こんにちは"),
+                "konbanwa" => Some("こんばんは"),
+                _ => None,
+            };
+            reading.and_then(|r| self.walk(0, Kana::S(r)).map(|node| (node, r, s + word.len())))
+        } else {
+            None
+        };
+        if let Some((node, _, end)) = alias {
+            stack.push((end, node));
+        }
         while let Some((pos, node)) = stack.pop() {
             if pos > s {
                 let (a, b) = self.dict.entry_index_range(node);
@@ -138,6 +172,9 @@ impl Engine {
                     let b = b.min(a + p.ja.max_per_reading as u32);
                     for ei in a..b {
                         let en = &self.dict.entries[ei as usize];
+                        if alias.is_some_and(|(id, text, _)| node == id && self.dict.surface(en) != text) {
+                            continue;
+                        }
                         push(
                             nodes,
                             Node {
@@ -153,10 +190,10 @@ impl Engine {
                     }
                 }
             }
-            if pos >= lim {
+            if pos >= lim || alias.is_some_and(|(id, ..)| node == id) {
                 continue;
             }
-            self.romaji.steps(chars, pos, lim, steps);
+            self.ja_steps(chars, scan.sp, pos, lim, steps);
             for &(len, k) in steps.iter() {
                 if let Some(nd) = self.walk(node, k) {
                     let st = (pos + len, nd);
@@ -169,7 +206,7 @@ impl Engine {
         }
 
         // 2. Hiragana fallback for a single romaji step.
-        self.romaji.steps(chars, s, lim, steps);
+        self.ja_steps(chars, scan.sp, s, lim, steps);
         for &(len, k) in steps.iter() {
             let pen = if upper[s + len] > upper[s] { p.ja.upper_penalty } else { 0 };
             push(

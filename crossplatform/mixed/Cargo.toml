@@ -11,3 +11,7 @@ path = "src/lib.rs"
 [[bin]]
 name = "jpk"
 path = "src/bin/jpk.rs"
+
+[dependencies]
+# Vietnamese words follow its Telex rules beyond plain spelling (see viet::read).
+novakey-core = { path = "../core" }

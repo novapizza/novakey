@@ -109,7 +109,8 @@ try {
     Run "turn off" @("ashita", "^ ", "abc", "^ ") "明日abc"
     Run "shortcut" @("ashita", "^a", "{DELETE}", "ok", "{ENTER}") "ok`r`n"
     Run "alt key" @("ashita", "%{F15}", "ok", "{ENTER}") "明日ok`r`n"
-    Run "pick" @("kinou", "{TAB}", "{ENTER}", "{ENTER}") { param($t) $t -cmatch "^\S+`r`n$" -and $t -cne "機能`r`n" }
+    Run "keep" @("kinou", "{TAB}", "{ENTER}", "{ENTER}") "機能`r`n"
+    Run "pick" @("kinou", "{TAB}", "{TAB}", "{ENTER}", "{ENTER}") { param($t) $t -cmatch "^\S+`r`n$" -and $t -cne "機能`r`n" }
     Run "other language" @("meetingtolunch", "+ ", "{ENTER}") { param($t) $t -cmatch "^\S.*`r`n$" -and $t -cne "meetingとlunch`r`n" }
     $text.Clear(); Send $form @("ashita"); Set-Pair $EnVi
     Check "switch pair" $text.Text ($text.Text -ceq "明日")
@@ -147,6 +148,10 @@ try {
     "--- Vietnamese + Japanese"
     Set-Pair $ViJa
     Run "both" @("tieengs Vieejt", "{ENTER}") "tiếng Việt`r`n"
+    Run "english phrase" @("we still use some of the same names", "{ENTER}") "we still use some of the same names`r`n"
+    Run "undo a mark" @("iff", "{ENTER}") "if`r`n"
+    Run "backspace" @("tieengs", "{BACKSPACE 3}", "eengs", "{ENTER}") "tiếng`r`n"
+    Run "kanji" @("ashita", "{BACKSPACE}", "{ENTER}") "明`r`n"
 
     "--- 20 switches"
     Set-Pair $EnVi; Pump 500

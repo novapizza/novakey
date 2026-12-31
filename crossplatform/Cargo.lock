@@ -109,6 +109,9 @@ dependencies = [
 [[package]]
 name = "jpkeyboard"
 version = "0.1.0"
+dependencies = [
+ "novakey-core",
+]
 
 [[package]]
 name = "log"

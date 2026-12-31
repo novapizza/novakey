@@ -745,9 +745,10 @@ unsafe fn activate(hwnd: HWND, region: Region, hit_rect: RECT) {
                 send_cmd(main_hwnd, CMD_TOGGLE);
             }
         }
-        // These belong to English + Vietnamese and are greyed for other pairs.
-        Region::ToggleQuickVn | Region::ToggleDeferred | Region::ToggleAbbrev
-            if crate::active_pair() != PairId::EnVi => {}
+        // Greyed where they have no effect: Telex options without Vietnamese,
+        // abbreviations with Japanese.
+        Region::ToggleQuickVn | Region::ToggleDeferred if crate::active_pair() == PairId::EnJa => {}
+        Region::ToggleAbbrev if crate::active_pair() != PairId::EnVi => {}
         Region::ToggleQuickVn => send_cmd(main_hwnd, CMD_QUICKVN),
         Region::ToggleDeferred => {
             // Sub-option of Quick Vietnamese — ignore clicks while it's off.
@@ -1432,8 +1433,8 @@ unsafe fn paint_content(hdc: HDC, cw: i32, v: &View, f: &Fonts, hits: &mut Vec<(
 
         // Quick Vietnamese, then its sub-option Deferred diacritics — indented,
         // and greyed while Quick Vietnamese is off (clicks are ignored then too).
-        // Both are Telex engine options, greyed for the Japanese pairs.
-        let telex = v.pair == PairId::EnVi;
+        // Both are Telex engine options, greyed without Vietnamese.
+        let telex = v.pair != PairId::EnJa;
         let r = checkbox_row(
             hdc,
             (ix, ir, cy),

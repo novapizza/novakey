@@ -140,8 +140,8 @@ enum Out {
     Kana(&'static str),
     KanaChar(char),
     Str(&'static str),
-    /// Learned user entry id.
-    User(u32),
+    /// Learned user entry id, and its word id in the word-pair model.
+    User(u32, u32),
     /// A Vietnamese syllable: the text is decoded again from the typed keys.
     Vi,
 }
@@ -251,6 +251,28 @@ pub struct Engine {
 
 const INF: i32 = i32::MAX / 4;
 
+fn is_kana(text: &str) -> bool {
+    text.chars().all(|c| matches!(c, '\u{3041}'..='\u{3096}' | '\u{30A1}'..='\u{30F6}' | 'ー'))
+}
+
+/// Cost of a learned spelling that the dictionary lacks, on top of the cost of
+/// the word it is another spelling of.
+const LEARN_SPELLING: i32 = 500;
+
+/// A learned English or Vietnamese word in lowercase, with the capitals typed
+/// this time: a pick of "i" must not turn a later "I" into "i".
+fn with_capitals(surface: &str, typed: &[char]) -> String {
+    let latin = surface.chars().all(|c| c < '\u{2000}' && !c.is_uppercase());
+    if !latin || !typed.first().is_some_and(|c| c.is_ascii_uppercase()) {
+        return surface.to_string();
+    }
+    if typed.len() > 1 && typed.iter().all(|c| !c.is_ascii_lowercase()) {
+        return surface.to_uppercase();
+    }
+    let mut rest = surface.chars();
+    rest.next().map_or(String::new(), |c| c.to_uppercase().chain(rest).collect())
+}
+
 impl Engine {
     pub fn new(dict: Dict) -> Self {
         let mut e = Engine {
@@ -283,7 +305,7 @@ impl Engine {
         match &nd.out {
             Out::Entry(ei, _) => Some(self.dict.surface(&self.dict.entries[*ei as usize])),
             Out::Kana(k) => Some(k),
-            Out::User(id) => Some(self.user.items[*id as usize].surface.as_str()),
+            Out::User(id, _) => Some(self.user.items[*id as usize].surface.as_str()),
             _ => None,
         }
     }
@@ -373,7 +395,7 @@ impl Engine {
         let mut reach = vec![false; n * w];
         let mut steps = Vec::with_capacity(8);
         for s in (0..n).rev() {
-            self.romaji.steps(&chars, s, next_b[s], &mut steps);
+            self.ja_steps(&chars, &sp, s, next_b[s], &mut steps);
             for &(len, _) in &steps {
                 let e = s + len;
                 reach[s * w + e] = true;
@@ -452,20 +474,36 @@ impl Engine {
                     if let Some(ids) = self.user.lookup(&key) {
                         for &id in ids {
                             let it = &self.user.items[id as usize];
-                            if it.removed {
+                            if it.removed || self.is_raw_telex(&it.key, &it.surface) {
                                 continue;
                             }
-                            let cost = it.base - self.user.effective_bonus(it);
-                            starts[s].push(nodes.len() as u32);
-                            nodes.push(Node {
-                                s: s as u16,
-                                e: e as u16,
-                                lid: it.lid,
-                                rid: it.rid,
-                                cost,
-                                kind: it.kind,
-                                out: Out::User(id),
-                            });
+                            let bonus = self.user.effective_bonus(it);
+                            // The pick is for the word in all its roles: 川口
+                            // the surname is what さん follows, and with only
+                            // the other one learned, さん would become 山.
+                            let entries = || {
+                                let of_span = |nd: &&Node| nd.e as usize == e && matches!(nd.out, Out::Entry(..));
+                                starts[s].iter().map(|&i| &nodes[i as usize]).filter(of_span)
+                            };
+                            let roles_of = |surface: &str, extra: i32| -> Vec<(u16, u16, i32, u32)> {
+                                let same = entries().filter(|nd| self.surface_of(nd) == Some(surface));
+                                same.map(|nd| (nd.lid, nd.rid, nd.cost + extra, self.node_sid(nd))).collect()
+                            };
+                            let mut roles = roles_of(&it.surface, 0);
+                            if roles.is_empty() && it.kind == Kind::Ja {
+                                // Another spelling (かわぐち) has the roles of the
+                                // likeliest word.
+                                if let Some(likely) = entries().min_by_key(|nd| nd.cost).and_then(|nd| self.surface_of(nd)) {
+                                    roles = roles_of(likely, LEARN_SPELLING);
+                                }
+                            }
+                            if roles.is_empty() {
+                                roles.push((it.lid, it.rid, it.base, crate::lm::NO_SID));
+                            }
+                            for (lid, rid, cost, sid) in roles {
+                                starts[s].push(nodes.len() as u32);
+                                nodes.push(Node { s: s as u16, e: e as u16, lid, rid, cost: cost - bonus, kind: it.kind, out: Out::User(id, sid) });
+                            }
                         }
                     }
                 }
@@ -575,7 +613,7 @@ impl Engine {
             for &ni in &starts[s] {
                 let nd = &nodes[ni as usize];
                 let is_word = self.is_word(nd.kind);
-                if let Out::User(id) = nd.out {
+                if let Out::User(id, _) = nd.out {
                     let it = &self.user.items[id as usize];
                     if !it.ctx.is_empty() || it.ctx_only {
                         // Context-aware: score each predecessor individually (rare).
@@ -868,12 +906,15 @@ impl Engine {
                 let (fs, fe) = (nd.s as usize, nd.e as usize);
                 flip = match nd.kind {
                     Kind::Ja | Kind::Kana => self.word_reading(&chars, fs, fe),
-                    k if self.is_word(k) && chars[fs..fe].iter().all(|c| c.is_ascii_lowercase()) => starts[fs]
+                    // (In the Vietnamese pair English words are Lit: use, name.)
+                    k if (self.is_word(k) || k == Kind::Lit && self.word_lang == WordLang::Vietnamese) && chars[fs..fe].iter().all(|c| c.is_ascii_lowercase()) => starts[fs]
                         .iter()
                         .map(|&i| &nodes[i as usize])
                         .filter(|x| x.e == nd.e && x.kind == Kind::Ja && matches!(x.out, Out::Entry(..)))
                         .min_by_key(|x| self.dict.conn(prev_rid, x.lid) + x.cost + self.dict.conn(x.rid, next_lid))
-                        .map(|x| self.node_text(x, &chars)),
+                        .map(|x| self.node_text(x, &chars))
+                        .or_else(|| self.vi_other(&chars, fs, fe, &t)),
+                    k if self.is_word(k) || k == Kind::Lit => self.vi_other(&chars, fs, fe, &t),
                     _ => None,
                 }
                 .filter(|f| *f != t);
@@ -882,7 +923,7 @@ impl Engine {
                 Vec::new()
             };
             let key: String = chars[nd.s as usize..nd.e as usize].iter().map(|c| c.to_ascii_lowercase()).collect();
-            let learned = matches!(nd.out, Out::User(_));
+            let learned = matches!(nd.out, Out::User(..));
             let (margin, alt) = conf[pi];
             let runner_up = if alt == u32::MAX { None } else { Some(self.node_text(&nodes[alt as usize], &chars)) };
             let runner_up_span = if alt == u32::MAX { None } else { Some((nodes[alt as usize].s as usize, nodes[alt as usize].e as usize)) };
@@ -1321,11 +1362,11 @@ impl Engine {
         match (&a.out, &b.out) {
             (Out::Entry(x, _), Out::Entry(y, _)) => self.dict.entries[*x as usize].sid == self.dict.entries[*y as usize].sid,
             (Out::Span, Out::Span) | (Out::Vi, Out::Vi) => true,
-            (Out::User(x), Out::User(y)) => self.user.items[*x as usize].surface == self.user.items[*y as usize].surface,
+            (Out::User(x, _), Out::User(y, _)) => self.user.items[*x as usize].surface == self.user.items[*y as usize].surface,
             (Out::Kana(x), Out::Kana(y)) => x == y,
             (Out::KanaChar(x), Out::KanaChar(y)) => x == y,
             (Out::Str(x), Out::Str(y)) => x == y,
-            (Out::User(x), _) => {
+            (Out::User(x, _), _) => {
                 let s = &self.user.items[*x as usize].surface;
                 // compare against the other node's text without allocation where possible
                 match &b.out {
@@ -1333,7 +1374,7 @@ impl Engine {
                     _ => false,
                 }
             }
-            (_, Out::User(y)) => {
+            (_, Out::User(y, _)) => {
                 let s = &self.user.items[*y as usize].surface;
                 match &a.out {
                     Out::Entry(x, _) => self.dict.surface(&self.dict.entries[*x as usize]) == s,
@@ -1458,6 +1499,27 @@ impl Engine {
         Ok((lines, total + gap_total))
     }
 
+    /// Whether `keys` can be typed for exactly these kana.
+    pub fn spells(&self, keys: &str, kana: &str) -> bool {
+        fn from(romaji: &Romaji, keys: &[char], pos: usize, kana: &str) -> bool {
+            if pos == keys.len() || kana.is_empty() {
+                return pos == keys.len() && kana.is_empty();
+            }
+            let mut steps = Vec::new();
+            romaji.steps(keys, pos, keys.len(), &mut steps);
+            steps.iter().any(|(n, k)| {
+                let rest = match k {
+                    Kana::S(s) => kana.strip_prefix(s),
+                    Kana::C(c) => kana.strip_prefix(*c),
+                };
+                rest.is_some_and(|rest| from(romaji, keys, pos + n, rest))
+            })
+        }
+        let keys: Vec<char> = keys.chars().collect();
+        let kana: String = kana.chars().map(crate::romaji::kata_to_hira).collect();
+        from(&self.romaji, &keys, 0, &kana)
+    }
+
     /// Learn that the typed span `[start, end)` (positions with spaces removed)
     /// of `input` should become `surface`. The bonus is raised only until the
     /// pick wins in this sentence, plus a small margin.
@@ -1494,7 +1556,7 @@ impl Engine {
             .filter(|nd| {
                 nd.s as usize == start
                     && nd.e as usize == end
-                    && !matches!(nd.out, Out::User(_))
+                    && !matches!(nd.out, Out::User(..))
                     && self.node_text(nd, &chars) == surface
             })
             .min_by_key(|nd| nd.cost);
@@ -1509,11 +1571,18 @@ impl Engine {
                     .filter(|nd| nd.s as usize == start && nd.e as usize == end && nd.kind == Kind::Ja)
                     .min_by_key(|nd| nd.cost);
                 match alt {
-                    Some(nd) => (Kind::Ja, nd.lid, nd.rid, nd.cost + 500),
+                    Some(nd) => (Kind::Ja, nd.lid, nd.rid, nd.cost + LEARN_SPELLING),
                     None => (Kind::Ja, POS_NOUN, POS_NOUN, self.params.learn_new_base),
                 }
             }
         };
+        // Kanji picked after kana: the word is no longer wanted in kana, also
+        // where the kana were picked. (Two kanji can both be right: 機能, 昨日.)
+        if kind == Kind::Ja && !is_kana(surface) {
+            for it in self.user.items.iter_mut().filter(|it| it.key == key && it.kind == Kind::Ja && is_kana(&it.surface)) {
+                it.removed = true;
+            }
+        }
         let step = self.params.learn_step;
         let id = self.user.record(&key, surface, kind, lid, rid, base, step, prev.as_deref());
         if ctx_only {
@@ -1537,6 +1606,7 @@ impl Engine {
     fn node_sid(&self, nd: &Node) -> u32 {
         match nd.out {
             Out::Entry(ei, _) => self.dict.entries[ei as usize].sid,
+            Out::User(_, sid) => sid,
             Out::Span | Out::Vi if self.is_word(nd.kind) && self.lm_en_class => match &self.lm {
                 Some(lm) if nd.lid == POS_SAHEN => lm.class_sahen(),
                 Some(lm) => lm.class_noun(),
@@ -1565,8 +1635,11 @@ impl Engine {
             Out::Kana(s) => s.to_string(),
             Out::KanaChar(c) => c.to_string(),
             Out::Str(s) => s.to_string(),
-            Out::User(id) => self.user.items[id as usize].surface.clone(),
-            Out::Vi => Self::vi_text(chars, nd.s as usize, nd.e as usize),
+            Out::User(id, _) => {
+                let surface = &self.user.items[id as usize].surface;
+                with_capitals(surface, &chars[nd.s as usize..nd.e as usize])
+            }
+            Out::Vi => self.vi_text(chars, nd.s as usize, nd.e as usize),
         }
     }
 

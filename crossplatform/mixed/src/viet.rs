@@ -481,6 +481,76 @@ pub fn decode(token: &str) -> Option<Syllable> {
     Some(Syllable { text, plain, marked })
 }
 
+/// The Telex options of English + Vietnamese, for Vietnamese + Japanese.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TelexOptions {
+    /// "Quick Vietnamese": tw -> tư.
+    pub quick: bool,
+    /// "Bỏ dấu sau", a part of it: did -> đi.
+    pub deferred: bool,
+}
+
+/// What English + Vietnamese shows for the letters of one word while they are
+/// typed. `None` when there is something else among them.
+pub fn in_place(token: &str, options: TelexOptions) -> Option<String> {
+    use novakey_core::{EngineResult, KeyClass, TelexEngine};
+    if token.is_empty() || token.len() > 12 || !token.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return None;
+    }
+    let mut telex = TelexEngine::new();
+    telex.set_quick_vietnamese(options.quick);
+    telex.set_deferred_diacritics(options.deferred);
+    let mut shown = String::new();
+    for c in token.chars() {
+        match telex.process_key(KeyClass::Letter(c.to_ascii_lowercase()), c.is_ascii_uppercase(), false, false) {
+            EngineResult::Replace { backspaces, text } | EngineResult::Restore { backspaces, text } => {
+                (0..backspaces).for_each(|_| {
+                    shown.pop();
+                });
+                shown += &text;
+            }
+            _ => shown.push(c),
+        }
+    }
+    Some(shown)
+}
+
+/// [`decode`], and what English + Vietnamese can type besides: words that need
+/// `options`, and a mark taken back by typing its key again (iff -> if).
+pub fn read(token: &str, options: TelexOptions) -> Option<Syllable> {
+    if let Some(syllable) = decode(token) {
+        return Some(syllable);
+    }
+    if undoes_mark(token, options) {
+        let text = in_place(token, options)?;
+        return Some(Syllable { plain: strip(&text).to_lowercase(), text, marked: true });
+    }
+    // A w with no vowel before it stays w at the start of a word: わ is typed wa.
+    if !(options.quick || options.deferred) || token.starts_with(['w', 'W']) {
+        return None;
+    }
+    let text = in_place(token, options)?;
+    let lower = text.to_lowercase();
+    (!text.is_ascii() && is_syllable(&lower)).then(|| Syllable { plain: strip(&lower), text, marked: true })
+}
+
+/// Whether the last key only takes back the mark the same key just made.
+pub fn undoes_mark(token: &str, options: TelexOptions) -> bool {
+    let b = token.as_bytes();
+    let n = b.len();
+    // Only the keys that make marks: the second u of raishuu is just a letter.
+    if n < 3 || !token.is_ascii() || !b"sfrxjaeowd".contains(&b[n - 1].to_ascii_lowercase()) || !b[n - 1].eq_ignore_ascii_case(&b[n - 2]) {
+        return false;
+    }
+    let shown = |keys: &str| in_place(keys, options);
+    let (Some(before), Some(after)) = (shown(&token[..n - 1]), shown(token)) else { return false };
+    if after == token[..n - 1] {
+        return true; // ì -> if, tư -> tw
+    }
+    // Other marks may stay: đóc -> đocs.
+    after != token && !after.starts_with(&before) && strip(&after) == strip(&before) + &token[n - 1..]
+}
+
 /// Whether `word` (lowercase, any marks) is a valid Vietnamese syllable.
 pub fn is_syllable(word: &str) -> bool {
     let (base, tone) = split_tone(word);

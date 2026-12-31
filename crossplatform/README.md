@@ -123,9 +123,38 @@ Type `uw` for a standalone `ư`.
   focus just end the sentence. Letters stay as typed until they can only mean
   something else, as English does in English + Vietnamese.
 - Tab after Japanese opens the choice list (`overlay.rs`) at the text cursor
-  (`caret.rs`): 1 to 9 or Enter picks, ← → moves to another word, Esc closes.
-  Without Japanese, Tab is the app's. Shift+Space puts the last word in the other
-  language.
+  (`caret.rs`), at the word already shown: Enter keeps it, Tab or ↓ goes to the
+  next one, 1 to 9 or Enter picks, ← → moves to another word, Esc closes.
+  Without Japanese, Tab is the app's. The list ends with the English word (`some`
+  for 染め); a pick is remembered. Shift+Space puts the last word in the other
+  language, or back as it was typed (ì -> `if`).
+- Backspace always deletes exactly one character and changes nothing before it
+  (明日 -> 明). Typing can go on in the middle of a word: `tiế` + `ng` is tiếng.
+- Vietnamese + Japanese follows the Telex settings (Quick Vietnamese, Bỏ dấu sau),
+  and typing the key of a mark again takes it back: `iff` is `if`. Words that are
+  common in English keep their double letter (`off`, `pass`), and a `w` that starts
+  a word stays `w`, because Japanese needs it.
+- In Vietnamese + Japanese, the previous five tokens help resolve ambiguous
+  syllables without removing the other reading. Spaced romaji can split a
+  doubled `t` (`mot te iru`), and a separate `wa` after a word can be the
+  topic particle は. Typing `wa` alone still gives わ.
+  Whole-word `konichiwa` and `konnichiwa` give こんにちは; `konbanwa`
+  gives こんばんは. For Vietnamese, type `too` for `tô`, or press `o`
+  once more (`tooo`) for literal `too`, even after a Japanese word.
+  To evaluate, run `cargo build --release --bin jpk` and then
+  `python tests/vi_eval.py --show 10` from `mixed`. The spaced Japanese sets
+  measure recovery on previously correct conversions, not overall accuracy.
+- In that pair a common English word that is also Japanese or Telex (`use`, `name`,
+  `is`) stays English once the words before it are English (`goes_on_english` in
+  `mixed/src/engine/vi.rs`). Only the words before it count, so a finished word
+  does not change with the next one. `This`, `There`, `If`, `Is` and `Or`
+  are also English as the first word of a sentence; Shift+Space gives Thí and Thể.
+- Finished Japanese stays as it was at the space once a word of the other language
+  follows (`finished_japanese`), and so does a word picked by hand. While more
+  Japanese follows, its kanji can still change. A few short words that can be
+  either (`da`, `he`) stay open.
+- Shift+Space gives back typed letters only where they are an English word: hit by
+  accident after `không` it is just a space.
 - Each new sentence stays as typed until `focus.rs` has said it is not in a
   password field; there, the pairs do nothing and learn nothing.
 - Self-injected events are tagged `dwExtraInfo = NOVAKEY_MAGIC` and skipped by

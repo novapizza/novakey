@@ -12,8 +12,8 @@ Japanese sets run in VN + JP mode and in EN + JA mode: the difference in
 exact sentences is what adding Vietnamese costs Japanese. "VN marks" counts
 VN + JP outputs with a Vietnamese-marked letter: a Japanese token read as a
 marked Vietnamese syllable (masu -> máu). tests/vi/spaced_ja_wa.tsv types
-the particle は as "wa", which gives わ, never は, so only that column means
-something there.
+the particle は as "wa": VN + JP offers は alongside わ after a space.
+Both spaced sets derive from exact EN + JA conversions, not a fresh holdout.
 
 Tuning: JPK_VI_* environment variables pass through to the engine.
 """

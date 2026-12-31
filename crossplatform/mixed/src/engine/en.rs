@@ -147,7 +147,7 @@ impl Engine {
 
     /// English-list id of an English node, and whether it is particle-like.
     pub(super) fn en_id(&self, nd: &Node, chars: &[char], buf: &mut String) -> (u32, bool) {
-        if nd.kind != Kind::En || !matches!(nd.out, Out::Span | Out::User(_)) {
+        if nd.kind != Kind::En || !matches!(nd.out, Out::Span | Out::User(..)) {
             return (crate::lm::NO_SID, false);
         }
         buf.clear();
