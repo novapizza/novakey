@@ -1,5 +1,5 @@
 //! badge.rs
-//! Renders the tray badge ("V", "あ", "VJ" or "E") at runtime, ported from the macOS
+//! Renders the tray badge ("V", "あ", "VJ", "한" or "E") at runtime, ported from the macOS
 //! `StatusBarController.makeIcon(letter:colored:)`:
 //!   - On: red→orange→yellow gradient circle with the pair's letters in white.
 //!   - English: a bare heavy "E" that adapts to the taskbar theme (white on a
@@ -88,7 +88,11 @@ pub fn render_bgra(pair: Option<PairId>, size: i32) -> Option<Vec<u8>> {
     // Letter ≈ 3/4 of the badge height (cap height then lands near 1/2),
     // scaled from the macOS icon's 12pt glyph in an 18pt badge.
     // Two letters only fit the circle smaller.
-    let height = if letter == "VJ" { size * 9 / 16 } else { size * 3 / 4 };
+    let height = match letter {
+        "VJ" => size * 9 / 16,
+        "한" => size * 11 / 16, // fills its whole box
+        _ => size * 3 / 4,
+    };
     let coverage = unsafe { letter_coverage(letter, size, -height.max(8)) }?;
     // DT_CENTER centres the advance width and line box, not the glyph's ink, so
     // "V" and "E" each land a pixel or two off. At 16px that is visible.
@@ -137,7 +141,11 @@ unsafe fn letter_coverage(letter: &str, size: i32, font_h: i32) -> Option<Vec<u8
 
     // charset=DEFAULT(1), quality=ANTIALIASED(4) → grayscale coverage,
     // not ClearType subpixel tinting. Weight 900 matches the macOS `.heavy`.
-    let face = wide(if letter.is_ascii() { "Segoe UI" } else { "Yu Gothic UI" });
+    let face = wide(match letter {
+        "한" => "Malgun Gothic",
+        _ if letter.is_ascii() => "Segoe UI",
+        _ => "Yu Gothic UI",
+    });
     let font = CreateFontW(font_h, 0, 0, 0, 900, 0, 0, 0, 1, 0, 0, 4, 0, PCWSTR(face.as_ptr()));
     let old_font = SelectObject(dc, font);
     SetTextColor(dc, COLORREF(0x00FF_FFFF));
@@ -255,8 +263,8 @@ fn wide(s: &str) -> Vec<u16> {
 mod tests {
     use super::*;
 
-    const STATES: [Option<PairId>; 4] =
-        [Some(PairId::EnVi), Some(PairId::EnJa), Some(PairId::ViJa), None];
+    const STATES: [Option<PairId>; 5] =
+        [Some(PairId::EnVi), Some(PairId::EnJa), Some(PairId::ViJa), Some(PairId::EnKo), None];
 
     /// Print the alpha channel as ASCII art for eyeballing the glyph fit.
     #[test]

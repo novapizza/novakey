@@ -10,6 +10,7 @@ pub mod builder;
 pub mod dict;
 pub mod dicttest;
 pub mod engine;
+pub mod ko;
 pub mod lm;
 pub mod loader;
 pub mod pack;
@@ -20,6 +21,7 @@ pub mod viet;
 
 pub use dict::Dict;
 pub use engine::{Conversion, EnParams, Engine, JaParams, Kind, Params, Segment, ViParams, Vietnamese, WordLang};
+pub use ko::Korean;
 pub use lm::{Lm, LmParams};
 pub use user::UserDict;
 

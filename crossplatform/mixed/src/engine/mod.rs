@@ -117,6 +117,9 @@ pub enum Kind {
     En,
     /// Vietnamese syllable (the VN + JP pair).
     Vi,
+    /// Korean. Only in what the user taught the EN + KO pair, which has its own
+    /// engine (`ko`).
+    Ko,
     Num,
     Sym,
     Kana,

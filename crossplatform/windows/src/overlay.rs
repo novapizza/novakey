@@ -28,6 +28,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WS_EX_TRANSPARENT, WS_POPUP,
 };
 
+use crate::pairs::PairId;
 use crate::{caret, focus};
 
 /// A new list is waiting.
@@ -334,6 +335,9 @@ unsafe fn show_pending(hwnd: HWND) {
 fn check(composition: u32) {
     if focus::check_now() {
         crate::hook::reset_engine();
+    } else if crate::active_pair() == PairId::EnKo && focus::korean_ime_composes() {
+        // Windows' own Korean keyboard makes the Hangul. No answer: the letters go
+        // to it as typed.
     } else {
         crate::hook::no_password(composition);
     }
