@@ -174,8 +174,8 @@ licences in `NOTICES.txt`. Words you pick are remembered in
 
 The packs are built by `packs/build_packs.py`. Their versions and SHA-256 hashes
 are in `packs/packs.txt`, which is built into the exe, so nothing else gets
-installed. **The packs are not on the download server yet.** Until they are, test
-with a local one:
+installed. They are in their own R2 bucket (`BASE_URL` in `windows/src/packs.rs`).
+To test new packs before uploading them, use a local server:
 
 ```
 python packs/build_packs.py

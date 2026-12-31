@@ -15,7 +15,7 @@ use std::time::Duration;
 use crate::updater;
 
 /// Where the packs are, as `<name>-<version>.zip`.
-const BASE_URL: &str = "https://pub-7caaa511a0944e589f8c9a3382975fbd.r2.dev/packs";
+const BASE_URL: &str = "https://pub-4d9307852edc44de901d46a61d1abf9f.r2.dev";
 /// Another place to get them from, for testing.
 const URL_VARIABLE: &str = "NOVAKEY_PACKS_URL";
 /// Written by packs/build_packs.py.

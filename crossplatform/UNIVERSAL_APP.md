@@ -171,7 +171,7 @@ hook must handle.
   into place. A failed download must leave the current pair working.
 - **Missing pack:** installed when a pair needs it. **Damaged:** installed again,
   once. If that fails, the active pair stays and the user is told.
-- **Hosting:** the existing R2 bucket, as `packs/<name>-<version>.zip`. A published
+- **Hosting:** their own R2 bucket, as `<name>-<version>.zip`. A published
   file never changes: new content needs a new version.
 - `jpk.dict` is not in git and its raw sources are about 250 MB, so CI can't
   build it today. Build packs by hand at first and record the exact inputs.
@@ -227,7 +227,7 @@ password field.
 
 ### Phase 4: packs and release
 - [x] `packs.rs`: download with progress, verify, install when a pair is chosen.
-- [ ] Upload the packs to the download server.
+- [x] Upload the packs to the download server.
 - [ ] Settings shows each pair's state: Installed, Download (15 MB), Remove.
 - [ ] Ship the notices. Settle the public release decisions above.
 - [ ] Release as a beta first.
