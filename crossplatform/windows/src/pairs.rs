@@ -3,8 +3,8 @@
 //! it needs. main.rs switches between them; hook.rs runs the active one.
 //!
 //! `ActivePair` is a plain enum rather than a trait. Every pair types into the
-//! app and corrects with backspaces, but the ones with Japanese also have a
-//! choice list, learning and a password check, and matching makes the compiler
+//! app and corrects with backspaces, but the ones with Japanese or Korean also
+//! have a choice list, learning and a password check, and matching makes the compiler
 //! point at every place that must care.
 
 use std::fs;
@@ -12,8 +12,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
-use jpk_compose::Composer;
-use jpkcore::{loader, UserDict};
+use jpk_compose::{Composer, Key, KoreanComposer, List, Outcome};
+use jpkcore::viet::TelexOptions;
+use jpkcore::{ko, loader, UserDict};
 use novakey_core::TelexEngine;
 
 use crate::packs::{self, Pack, Problem, Watch};
@@ -27,17 +28,23 @@ pub enum PairId {
     EnJa,
     /// Vietnamese + Japanese.
     ViJa,
+    /// English + Korean.
+    EnKo,
+    /// Vietnamese + Korean.
+    ViKo,
 }
 
 impl PairId {
     /// Every pair, in the order the menus list them.
-    pub const ALL: [PairId; 3] = [PairId::EnVi, PairId::EnJa, PairId::ViJa];
+    pub const ALL: [PairId; 5] = [PairId::EnVi, PairId::EnJa, PairId::ViJa, PairId::EnKo, PairId::ViKo];
 
     pub fn name(self) -> &'static str {
         match self {
             PairId::EnVi => "English + Vietnamese",
             PairId::EnJa => "English + Japanese",
             PairId::ViJa => "Vietnamese + Japanese",
+            PairId::EnKo => "English + Korean",
+            PairId::ViKo => "Vietnamese + Korean",
         }
     }
 
@@ -47,6 +54,8 @@ impl PairId {
             PairId::EnVi => "Vietnamese",
             PairId::EnJa => "Japanese",
             PairId::ViJa => "Vietnamese + Japanese",
+            PairId::EnKo => "Korean",
+            PairId::ViKo => "Vietnamese + Korean",
         }
     }
 
@@ -56,6 +65,8 @@ impl PairId {
             PairId::EnVi => "Tiếng Việt",
             PairId::EnJa => "日本語",
             PairId::ViJa => "Việt + 日本語",
+            PairId::EnKo => "한국어",
+            PairId::ViKo => "Việt + 한국어",
         }
     }
 
@@ -65,6 +76,8 @@ impl PairId {
             PairId::EnVi => "V",
             PairId::EnJa => "あ",
             PairId::ViJa => "VJ",
+            PairId::EnKo => "한",
+            PairId::ViKo => "VK",
         }
     }
 
@@ -74,6 +87,8 @@ impl PairId {
             PairId::EnVi => "VN",
             PairId::EnJa => "JP",
             PairId::ViJa => "VN/JP",
+            PairId::EnKo => "KR",
+            PairId::ViKo => "VN/KR",
         }
     }
 
@@ -83,10 +98,21 @@ impl PairId {
             PairId::EnVi => "Telex",
             PairId::EnJa => "Romaji",
             PairId::ViJa => "Telex + Romaji",
+            PairId::EnKo => "2-beolsik",
+            PairId::ViKo => "Telex + 2-beolsik",
         }
     }
 
-    /// Whether the pair has Japanese, so it uses the sentence engine and its data.
+    /// Whether the pair has Vietnamese, so the Telex options matter.
+    pub fn has_telex(self) -> bool {
+        matches!(self, PairId::EnVi | PairId::ViJa | PairId::ViKo)
+    }
+
+    pub fn has_korean(self) -> bool {
+        matches!(self, PairId::EnKo | PairId::ViKo)
+    }
+
+    /// Whether the pair reads whole sentences, with data that is downloaded.
     pub fn composes(self) -> bool {
         self != PairId::EnVi
     }
@@ -96,6 +122,8 @@ impl PairId {
             PairId::EnVi => 0,
             PairId::EnJa => 1,
             PairId::ViJa => 2,
+            PairId::EnKo => 3,
+            PairId::ViKo => 4,
         }
     }
 
@@ -106,10 +134,11 @@ impl PairId {
     /// The file that keeps what the user taught this pair. One each: picks made
     /// against English don't suit Vietnamese. JPKeyboard used the same names.
     fn learning_file(self) -> &'static str {
-        if self == PairId::ViJa {
-            "user-vi.tsv"
-        } else {
-            "user.tsv"
+        match self {
+            PairId::ViJa => "user-vi.tsv",
+            PairId::EnKo => "user-ko.tsv",
+            PairId::ViKo => "user-vi-ko.tsv",
+            PairId::EnVi | PairId::EnJa => "user.tsv",
         }
     }
 }
@@ -117,13 +146,18 @@ impl PairId {
 pub enum ActivePair {
     /// English + Vietnamese: corrects the word being typed.
     InPlace(TelexEngine),
-    /// The Japanese pairs: correct the sentence being typed.
+    /// The Japanese and Korean pairs: correct the sentence being typed.
     Compose(Box<ComposePair>),
 }
 
+/// The engine of a pair that composes, and what it is composing.
+pub enum Brain {
+    Japanese { engine: jpkcore::Engine, composer: Composer },
+    Korean { engine: ko::Korean, composer: KoreanComposer },
+}
+
 pub struct ComposePair {
-    pub engine: jpkcore::Engine,
-    pub composer: Composer,
+    pub brain: Brain,
     /// Where learning is saved. `None` if the file is there but unreadable, so
     /// that saving never replaces it.
     learning_path: Option<PathBuf>,
@@ -137,11 +171,71 @@ pub struct Learning {
     text: String,
 }
 
+/// The same call on whichever composer it is.
+macro_rules! each {
+    ($pair:expr, $engine:ident, $composer:ident => $call:expr) => {
+        match &mut $pair.brain {
+            Brain::Japanese { engine: $engine, composer: $composer } => $call,
+            Brain::Korean { engine: $engine, composer: $composer } => $call,
+        }
+    };
+}
+
 impl ComposePair {
+    pub fn key(&mut self, key: Key) -> Outcome {
+        each!(self, engine, composer => composer.key(engine, key))
+    }
+
+    pub fn is_composing(&self) -> bool {
+        match &self.brain {
+            Brain::Japanese { composer, .. } => composer.is_composing(),
+            Brain::Korean { composer, .. } => composer.is_composing(),
+        }
+    }
+
+    pub fn end(&mut self) {
+        each!(self, _engine, composer => composer.end())
+    }
+
+    pub fn hold(&mut self) {
+        each!(self, _engine, composer => composer.hold())
+    }
+
+    pub fn allow(&mut self) {
+        each!(self, _engine, composer => composer.allow())
+    }
+
+    pub fn release(&mut self) -> Outcome {
+        each!(self, engine, composer => composer.release(engine))
+    }
+
+    /// The open choice list. Korean has none: Shift+Space is its only choice.
+    pub fn list(&self) -> Option<&List> {
+        match &self.brain {
+            Brain::Japanese { composer, .. } => composer.list(),
+            Brain::Korean { .. } => None,
+        }
+    }
+
+    pub fn set_telex(&mut self, options: TelexOptions) {
+        match &mut self.brain {
+            Brain::Japanese { engine, .. } => engine.vi.telex = options,
+            Brain::Korean { engine, .. } => {
+                if let Some(telex) = &mut engine.telex {
+                    telex.options = options;
+                }
+            }
+        }
+    }
+
+    fn user(&mut self) -> &mut UserDict {
+        each!(self, engine, _composer => &mut engine.user)
+    }
+
     /// Note what the composer just taught the engine. Returns whether there is
     /// something new to save.
     pub fn note_learned(&mut self) -> bool {
-        let learned = self.composer.take_learned();
+        let learned = each!(self, _engine, composer => composer.take_learned());
         self.unsaved |= learned;
         learned
     }
@@ -151,7 +245,8 @@ impl ComposePair {
         if !std::mem::take(&mut self.unsaved) {
             return None;
         }
-        Some(Learning { path: self.learning_path.clone()?, text: self.engine.user.to_text() })
+        let path = self.learning_path.clone()?;
+        Some(Learning { path, text: self.user().to_text() })
     }
 }
 
@@ -171,21 +266,26 @@ impl Learning {
 /// The pack both Japanese pairs need, and its files.
 const JA_PACK: &str = "ja";
 const JA_FILES: [&str; 3] = [loader::DICT_FILE, loader::LM_FILE, loader::ENLM_FILE];
-/// The extra pack of Vietnamese + Japanese.
+/// The extra pack of Vietnamese + Japanese and Vietnamese + Korean.
 const VI_PACK: &str = "vi-mixed";
 const VI_FILES: [&str; 3] = ["vi/syllables.tsv", "vi/marked.tsv", "vi/vi.lm"];
+/// The pack both Korean pairs need.
+const KO_PACK: &str = "ko";
+const KO_FILES: [&str; 3] = [ko::MODEL_FILE, ko::WORDS_FILE, ko::EXTRA_FILE];
 
 /// `%APPDATA%\NovaKey`
 fn app_dir() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("APPDATA")?).join("NovaKey"))
 }
 
-/// The packs a pair needs, Japanese first.
+/// The packs a pair needs, the main one first.
 fn needed_packs(pair: PairId) -> Vec<Pack> {
     match pair {
         PairId::EnVi => vec![],
         PairId::EnJa => vec![Pack::pinned(JA_PACK, &JA_FILES)],
         PairId::ViJa => vec![Pack::pinned(JA_PACK, &JA_FILES), Pack::pinned(VI_PACK, &VI_FILES)],
+        PairId::EnKo => vec![Pack::pinned(KO_PACK, &KO_FILES)],
+        PairId::ViKo => vec![Pack::pinned(KO_PACK, &KO_FILES), Pack::pinned(VI_PACK, &VI_FILES)],
     }
 }
 
@@ -219,27 +319,39 @@ fn load_from(pair: PairId, app_dir: &Path) -> Result<ComposePair, String> {
     for pack in needed_packs(pair) {
         dirs.push(pack.find(&packs).ok_or("Its language data is not installed.")?);
     }
-    let (ja, vi) = (dirs.first().ok_or("It needs no language data.")?, dirs.get(1));
-
-    let damaged = || format!("Its language data is damaged.\n\nFolder: {}", ja.display());
-    let mut engine = loader::load_engine_from(ja, vi.map(PathBuf::as_path)).map_err(|_| damaged())?;
-    // The loader goes on without a word model it can't read. Here that means a
-    // damaged file, and typing would be much worse for no visible reason.
-    if engine.lm.is_none() || engine.en.lm.is_none() || (vi.is_some() && engine.vi.lm.is_none()) {
-        return Err(damaged());
-    }
+    let main = dirs.first().ok_or("It needs no language data.")?;
+    let damaged = || format!("Its language data is damaged.\n\nFolder: {}", main.display());
+    let brain = if pair.has_korean() {
+        let engine = match dirs.get(1) {
+            Some(vi) => ko::Korean::load_with_vietnamese(main, &vi.join(loader::VI_DIR)),
+            None => ko::Korean::load(main),
+        };
+        let engine = engine.map_err(|_| damaged())?;
+        Brain::Korean { engine, composer: KoreanComposer::new() }
+    } else {
+        Brain::Japanese { engine: load_japanese(main, dirs.get(1)).ok_or_else(damaged)?, composer: Composer::new() }
+    };
+    let mut ready = ComposePair { brain, learning_path: None, unsaved: false };
 
     let path = app_dir.join(pair.learning_file());
     let _lock = LEARNING_FILES.lock().unwrap_or_else(PoisonError::into_inner);
     import_learning(&app_dir.with_file_name("JPKeyboard").join(pair.learning_file()), &path);
-    let learning_path = match UserDict::load(&path) {
-        Ok(user) => {
-            engine.user = user;
-            Some(path)
-        }
-        Err(_) => None,
-    };
-    Ok(ComposePair { engine, composer: Composer::new(), learning_path, unsaved: false })
+    if let Ok(user) = UserDict::load(&path) {
+        *ready.user() = user;
+        ready.learning_path = Some(path);
+    }
+    Ok(ready)
+}
+
+/// `None` if a file is damaged.
+fn load_japanese(ja: &Path, vi: Option<&PathBuf>) -> Option<jpkcore::Engine> {
+    let engine = loader::load_engine_from(ja, vi.map(PathBuf::as_path)).ok()?;
+    // The loader goes on without a word model it can't read. Here that means a
+    // damaged file, and typing would be much worse for no visible reason.
+    if engine.lm.is_none() || engine.en.lm.is_none() || (vi.is_some() && engine.vi.lm.is_none()) {
+        return None;
+    }
+    Some(engine)
 }
 
 /// Start from what JPKeyboard learned, the first time only. Its file is copied,
@@ -257,7 +369,6 @@ fn import_learning(from: &Path, to: &Path) {
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use jpk_compose::{Key, Outcome};
 
     /// A fresh app data folder, removed when dropped.
     pub struct TempAppData(PathBuf);
@@ -278,7 +389,7 @@ pub mod tests {
         /// there (they are not in git); tests that need them then skip.
         pub fn install_packs(&self) -> bool {
             let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../mixed/data");
-            for (name, files) in [(JA_PACK, JA_FILES), (VI_PACK, VI_FILES)] {
+            for (name, files) in [(JA_PACK, JA_FILES), (VI_PACK, VI_FILES), (KO_PACK, KO_FILES)] {
                 for file in files {
                     let to = self.pack_dir(name, &files).join(file);
                     fs::create_dir_all(to.parent().unwrap()).unwrap();
@@ -311,7 +422,7 @@ pub mod tests {
         let mut app = String::new();
         for c in keys.chars() {
             let key = if c == ' ' { Key::Space } else { Key::Char(c) };
-            match pair.composer.key(&mut pair.engine, key) {
+            match pair.key(key) {
                 Outcome::PassThrough => app.push(c),
                 Outcome::Handled => {}
                 Outcome::Edit { backspaces, text } => {
@@ -355,6 +466,45 @@ pub mod tests {
         assert!(data.load(PairId::EnJa).is_ok());
     }
 
+    #[test]
+    fn loads_korean() {
+        let data = TempAppData::new("korean");
+        if !data.install_packs() {
+            return;
+        }
+        let mut pair = data.load(PairId::EnKo).unwrap();
+        assert_eq!(typed(&mut pair, "dhsmf meetingdptj qhkdy."), "오늘 meeting에서 봐요.");
+        // What it learns goes to a file of its own.
+        assert_ne!(pair.key(Key::ShiftSpace), Outcome::PassThrough);
+        assert!(pair.note_learned());
+        pair.take_unsaved().unwrap().write();
+        assert!(data.app_dir().join("user-ko.tsv").is_file());
+        assert!(!data.app_dir().join("user.tsv").exists());
+        assert_eq!(data.load(PairId::EnKo).unwrap().user().len(), 1);
+    }
+
+    #[test]
+    fn loads_vietnamese_with_korean() {
+        let data = TempAppData::new("vi-ko");
+        if !data.install_packs() {
+            return;
+        }
+        let mut pair = data.load(PairId::ViKo).unwrap();
+        assert_eq!(typed(&mut pair, "Haf Nooijdptj hopj meeting nhes"), "Hà Nội에서 họp meeting nhé");
+        pair.end();
+        // The Telex options count here too.
+        assert_eq!(typed(&mut pair, "anh twf "), "anh twf ");
+        pair.end();
+        pair.set_telex(TelexOptions { quick: true, deferred: false });
+        assert_eq!(typed(&mut pair, "anh twf "), "anh từ ");
+        // What it learns goes to a file of its own.
+        assert_ne!(pair.key(Key::ShiftSpace), Outcome::PassThrough);
+        assert!(pair.note_learned());
+        pair.take_unsaved().unwrap().write();
+        assert!(data.app_dir().join("user-vi-ko.tsv").is_file());
+        assert!(!data.app_dir().join("user-ko.tsv").exists());
+    }
+
     /// A copy or download that was cut off must give an error, not a crash.
     #[test]
     fn cut_off_files_are_an_error() {
@@ -367,6 +517,8 @@ pub mod tests {
             (JA_PACK, JA_FILES[1], PairId::EnJa),
             (JA_PACK, JA_FILES[2], PairId::EnJa),
             (VI_PACK, VI_FILES[2], PairId::ViJa),
+            (KO_PACK, KO_FILES[0], PairId::EnKo),
+            (VI_PACK, VI_FILES[2], PairId::ViKo),
         ] {
             let path = data.pack_dir(pack, &[]).join(file);
             let whole = fs::read(&path).unwrap();
@@ -402,6 +554,13 @@ pub mod tests {
         let mut vi = get(PairId::ViJa, &server.url).ok().unwrap();
         assert_eq!(typed(&mut vi, "tieengs Vieejt"), "tiếng Việt");
         assert_eq!(hits(), 2);
+        let mut ko = get(PairId::EnKo, &server.url).ok().unwrap();
+        assert_eq!(typed(&mut ko, "dkssudgktpdy"), "안녕하세요");
+        assert_eq!(hits(), 3);
+        // Both its packs are there already.
+        let mut vi = get(PairId::ViKo, "http://127.0.0.1:1").ok().unwrap();
+        assert_eq!(typed(&mut vi, "tieengs Vieejt, dkssudgktpdy"), "tiếng Việt, 안녕하세요");
+        assert_eq!(hits(), 3);
         let nowhere = "http://127.0.0.1:1";
         assert!(get(PairId::EnJa, nowhere).is_ok(), "installed: no network needed");
 
@@ -409,7 +568,7 @@ pub mod tests {
         let dict = data.pack_dir(JA_PACK, &[]).join(JA_FILES[0]);
         fs::write(&dict, "junk").unwrap();
         assert!(get(PairId::EnJa, &server.url).is_ok());
-        assert_eq!(hits(), 3);
+        assert_eq!(hits(), 4);
         fs::write(&dict, "junk").unwrap();
         assert!(matches!(get(PairId::EnJa, nowhere), Err(Problem::Failed(_))));
     }
@@ -430,18 +589,18 @@ pub mod tests {
         UserDict::write_text(&old, &learned("kinou")).unwrap();
 
         let mut pair = data.load(PairId::EnJa).unwrap();
-        assert!(pair.engine.user.find("kinou", "機能").is_some());
+        assert!(pair.user().find("kinou", "機能").is_some());
         assert!(pair.take_unsaved().is_none());
         assert_eq!(fs::read_to_string(&old).unwrap(), learned("kinou"));
 
         // From then on NovaKey's own file counts.
         UserDict::write_text(&old, &learned("other")).unwrap();
-        pair.engine.user.record("mine", "鉱山", jpkcore::Kind::Ja, 1, 1, 5000, 100, None);
+        pair.user().record("mine", "鉱山", jpkcore::Kind::Ja, 1, 1, 5000, 100, None);
         pair.unsaved = true;
         pair.take_unsaved().unwrap().write();
-        let pair = data.load(PairId::EnJa).unwrap();
-        assert!(pair.engine.user.find("mine", "鉱山").is_some());
-        assert!(pair.engine.user.find("other", "機能").is_none());
+        let mut pair = data.load(PairId::EnJa).unwrap();
+        assert!(pair.user().find("mine", "鉱山").is_some());
+        assert!(pair.user().find("other", "機能").is_none());
         assert!(new.is_file());
     }
 

@@ -1,0 +1,21 @@
+NovaKey's Korean language data (the "ko" pack) is made from the projects below.
+It is not covered by NovaKey's MIT licence. NovaKey changed all of it: only word
+lists and statistics were kept from the sentences.
+
+===============================================================================
+1. Tatoeba sentences (ko/ko.lm, en_words.txt)
+===============================================================================
+The Korean syllable statistics and the English word list with its frequencies are
+computed from sentences by the contributors of the Tatoeba project,
+https://tatoeba.org, licensed under Creative Commons Attribution 2.0 France
+(CC BY 2.0 FR): https://creativecommons.org/licenses/by/2.0/fr/
+
+===============================================================================
+2. Mozilla Common Voice sentences (ko/ko.lm)
+===============================================================================
+The Korean syllable statistics also count the Korean sentences of Mozilla Common
+Voice, https://github.com/common-voice/common-voice, dedicated to the public
+domain (CC0 1.0): https://creativecommons.org/publicdomain/zero/1.0/
+
+The test sentences in tests/ko/holdout.txt come from both projects under the same
+licences. No one listed here endorses NovaKey.

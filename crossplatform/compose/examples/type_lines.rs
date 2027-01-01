@@ -1,32 +1,52 @@
 //! Types every line of stdin the way the app does and prints what a text field
 //! ends up with, one line each. How much text each key took back goes to stderr.
 //!
-//!   type_lines en|vi < keys.txt        (used by tests/run_passages.py)
+//!   type_lines en|vi|ko|vi-ko < keys.txt        (used by tests/run_passages.py)
 
-use jpk_compose::{Composer, Key, Outcome};
+use jpk_compose::{Composer, Key, KoreanComposer, Outcome};
 use jpkcore::WordLang;
 use std::io::{self, BufRead, Write};
 use std::path::Path;
 use std::time::Instant;
 
 fn main() {
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../mixed/data");
+    let korean = match std::env::args().nth(1).as_deref() {
+        Some("ko") => Some(jpkcore::Korean::load(&data)),
+        Some("vi-ko") => Some(jpkcore::Korean::load_with_vietnamese(&data, &data.join("vi"))),
+        _ => None,
+    };
+    if let Some(engine) = korean {
+        let mut engine = engine.expect("engine data");
+        return type_all(|| {
+            let mut c = KoreanComposer::new();
+            move |engine: &mut jpkcore::Korean, key| c.key(engine, key)
+        }, &mut engine);
+    }
     let lang = match std::env::args().nth(1).as_deref() {
         Some("en") => WordLang::English,
         Some("vi") => WordLang::Vietnamese,
-        _ => panic!("usage: type_lines en|vi"),
+        _ => panic!("usage: type_lines en|vi|ko|vi-ko"),
     };
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../mixed/data");
     let mut engine = jpkcore::loader::load_engine_pair(&data, lang).expect("engine data");
+    type_all(|| {
+        let mut c = Composer::new();
+        move |engine: &mut jpkcore::Engine, key| c.key(engine, key)
+    }, &mut engine);
+}
+
+/// `start` gives what handles the keys of one line.
+fn type_all<E, F: FnMut(&mut E, Key) -> Outcome>(start: impl Fn() -> F, engine: &mut E) {
     let mut out = io::stdout().lock();
     let (mut erased, mut micros) = (Vec::new(), Vec::new());
     for line in io::stdin().lock().lines() {
-        let mut c = Composer::new();
+        let mut press = start();
         let mut field = String::new();
         for k in line.expect("stdin").chars() {
             let key = if k == ' ' { Key::Space } else { Key::Char(k) };
-            let start = Instant::now();
-            let outcome = c.key(&mut engine, key);
-            micros.push(start.elapsed().as_micros() as usize);
+            let before = Instant::now();
+            let outcome = press(engine, key);
+            micros.push(before.elapsed().as_micros() as usize);
             erased.push(0);
             match outcome {
                 Outcome::PassThrough => field.push(k),

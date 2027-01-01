@@ -1,0 +1,147 @@
+# Work chat like work_tune.txt, but not looked at while tuning.
+회의록은 Confluence에 있어요
+sprint planning 언제 해요?
+retro에서 나온 의견입니다
+hotfix 배포해야 할 것 같아요
+이 function이 뭐 하는 거예요?
+variable 이름이 헷갈려요
+commit message를 수정해 주세요
+conflict 나서 rebase했어요
+pull request 확인 부탁드립니다
+QA팀에서 연락 왔어요
+QA 끝나면 알려주세요
+CEO가 참석하십니다
+HR에 문의하세요
+budget이 부족합니다
+contract 검토해 주세요
+invoice 보냈습니다
+client가 싫어할 것 같아요
+client와 통화했습니다
+marketing 팀이 요청했어요
+campaign 결과가 좋네요
+report는 금요일까지 드릴게요
+weekly report 올렸어요
+dashboard에서 확인 가능합니다
+metric이 떨어졌어요
+traffic이 갑자기 늘었어요
+alert가 계속 와요
+monitoring 설정했습니다
+server를 재시작했어요
+memory가 부족해요
+CPU 사용량이 높아요
+network 문제인 것 같아요
+VPN 연결이 안 돼요
+wifi 비밀번호 뭐예요?
+laptop을 새로 샀어요
+monitor가 하나 더 필요해요
+app이 자꾸 꺼져요
+app store에 올렸습니다
+Android에서만 발생해요
+web에서는 괜찮아요
+search가 안 돼요
+filter를 추가해 주세요
+table 정렬이 이상해요
+image가 안 보여요
+image 크기를 줄여주세요
+photo 잘 나왔네요
+menu를 눌러보세요
+popup이 안 닫혀요
+modal 대신 page로 해요
+text가 잘려요
+font 바꿔주세요
+color는 blue로 할게요
+layout이 깨졌습니다
+size가 안 맞아요
+format을 맞춰주세요
+sample 하나 보내주세요
+template 있어요?
+draft 공유드립니다
+final version입니다
+feedback 감사합니다
+comment 남겼어요
+comment를 확인해 주세요
+approve 부탁드려요
+approve했습니다
+assign해 주세요
+priority가 높아요
+backlog에 넣어둘게요
+scope가 너무 커요
+plan을 세워봅시다
+plan B가 필요해요
+event 준비는 잘 되고 있어요?
+session 끝나고 봐요
+session이 만료됐어요
+token이 유효하지 않습니다
+key를 잃어버렸어요
+API key 발급해 주세요
+JSON으로 바꿔주세요
+CSV 다운로드가 안 돼요
+URL 좀 알려주세요
+domain을 샀어요
+DNS 설정이 잘못됐어요
+SSL 인증서가 만료됐습니다
+admin 권한이 필요해요
+role을 추가했어요
+group에 초대해 주세요
+channel 만들었어요
+Teams에서 전화 주세요
+call 가능하세요?
+call은 다음 주에 해요
+interview가 두 개 있어요
+training 자료입니다
+onboarding은 잘 되고 있나요?
+manager한테 말했어요
+leader가 바뀌었어요
+member 추가했습니다
+idea 있으면 말해주세요
+idea가 좋네요
+brand 가이드를 따라주세요
+logo를 바꿨어요
+price가 올랐어요
+sale이 시작됐어요
+order가 취소됐어요
+order 번호 알려주세요
+stock이 없어요
+box에 넣었어요
+air conditioner 고장났어요
+right side가 안 보여요
+world map 추가했습니다
+city 이름을 입력하세요
+work flow를 바꿨습니다
+workflow가 복잡해요
+today 할 일 정리했어요
+end date가 빠졌어요
+end 버튼을 누르세요
+short term 계획입니다
+fork해서 쓰세요
+clean up 했습니다
+turn on 해주세요
+sign in이 안 돼요
+sign up page 만들었습니다
+fix 완료했습니다
+also 이것도 봐주세요
+and 이것도요
+for loop를 고쳤어요
+do not merge 라고 써 있어요
+I think 이게 맞아요
+no problem입니다
+yes 맞아요
+see you 내일!
+have a nice day!
+good job 수고했어요 ㅎㅎ
+오늘 늦을 것 같아요 ㅠㅠ
+ㄱㅅ 덕분이야
+ㅎㅎ 네 좋아요
+아 맞다 까먹었어요
+또 만나요
+빨리 좀 해주세요
+쓰레기 버려주세요
+왜 이렇게 어려워요?
+괜찮으시면 내일 뵐게요
+없으면 어떡해요?
+닭볶음탕 먹을래요?
+읽어 보셨어요?
+앉으세요
+그 애는 새 옷을 샀다
+내 새 차가 너무 좋다
+해가 떴다

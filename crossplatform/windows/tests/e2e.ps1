@@ -19,7 +19,7 @@ public static class W {
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
 }
 "@
-$EnVi, $EnJa, $ViJa = 0, 1, 2
+$EnVi, $EnJa, $ViJa, $EnKo, $ViKo = 0, 1, 2, 3, 4
 $script:failed = 0
 function Pump($ms) {
     $end = (Get-Date).AddMilliseconds($ms)
@@ -152,6 +152,22 @@ try {
     Run "undo a mark" @("iff", "{ENTER}") "if`r`n"
     Run "backspace" @("tieengs", "{BACKSPACE 3}", "eengs", "{ENTER}") "tiếng`r`n"
     Run "kanji" @("ashita", "{BACKSPACE}", "{ENTER}") "明`r`n"
+
+    "--- English + Korean"
+    Set-Pair $EnKo
+    Check "installs" "ko\1" (Test-Path (Join-Path $packs "ko\1\NOTICES.txt"))
+    Run "mixed" @("dhsmf meetingdptj qhkdy.", "{ENTER}") "오늘 meeting에서 봐요.`r`n"
+    Run "english" @("Can you review my PR? Thanks!", "{ENTER}") "Can you review my PR? Thanks!`r`n"
+    Run "backspace" @("dkssud", "{BACKSPACE}", "{ENTER}") "안녀`r`n"
+    Run "syllable" @("dkssud ", "{BACKSPACE 2}", "{ENTER}") "안`r`n"
+    Run "other language" @("dkssud", "+ ", "{ENTER}") "dkssud`r`n"
+
+    "--- Vietnamese + Korean"
+    Set-Pair $ViKo
+    Run "both" @("tieengs Vieejt, dkssudgktpdy", "{ENTER}") "tiếng Việt, 안녕하세요`r`n"
+    Run "ending" @("Haf Nooijdptj hopj meeting nhes", "{ENTER}") "Hà Nội에서 họp meeting nhé`r`n"
+    Run "backspace" @("tieengs", "{BACKSPACE 3}", "eengs", "{ENTER}") "tiếng`r`n"
+    Run "other reading" @("its", "+ ", "{ENTER}") "ít`r`n"
 
     "--- 20 switches"
     Set-Pair $EnVi; Pump 500

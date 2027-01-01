@@ -148,6 +148,7 @@ fn convert_json(engine: &Engine, q: &str, learned: Option<bool>) -> String {
             Kind::Ja => "ja",
             Kind::En => "en",
             Kind::Vi => "vi",
+            Kind::Ko => "ko",
             Kind::Num => "num",
             Kind::Sym => "sym",
             Kind::Kana => "kana",

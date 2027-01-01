@@ -228,7 +228,7 @@ impl HookState {
             Command::FocusMoved(time) => {
                 // Typing that began after the move is already in the new field.
                 let before = time.wrapping_sub(self.started) < u32::MAX / 2;
-                if before && matches!(&self.pair, ActivePair::Compose(p) if p.composer.is_composing()) {
+                if before && matches!(&self.pair, ActivePair::Compose(p) if p.is_composing()) {
                     self.reset();
                 }
             }
@@ -260,10 +260,10 @@ impl HookState {
                 engine.set_deferred_diacritics(self.deferred_diacritics);
             }
             ActivePair::Compose(pair) => {
-                pair.engine.vi.telex = TelexOptions {
+                pair.set_telex(TelexOptions {
                     quick: self.quick_vietnamese,
                     deferred: self.quick_vietnamese && self.deferred_diacritics,
-                };
+                });
                 // What is on the screen was read with the old options.
                 self.reset();
             }
@@ -282,7 +282,7 @@ impl HookState {
         match &mut self.pair {
             ActivePair::InPlace(engine) => engine.reset_session(),
             ActivePair::Compose(pair) => {
-                pair.composer.end();
+                pair.end();
                 // An answer still on its way is about the text before.
                 self.composition = self.composition.wrapping_add(1);
                 self.allowed = false;
@@ -301,7 +301,7 @@ impl HookState {
             return;
         }
         if let ActivePair::Compose(pair) = &mut self.pair {
-            if let Outcome::Edit { backspaces, text } = pair.composer.release(&pair.engine) {
+            if let Outcome::Edit { backspaces, text } = pair.release() {
                 self.outbox.edit = Some((backspaces, text));
             }
         }
@@ -325,15 +325,15 @@ impl HookState {
             self.reset();
             return Some(false);
         };
-        let starting = !pair.composer.is_composing();
+        let starting = !pair.is_composing();
         if starting {
-            pair.composer.hold();
+            pair.hold();
             self.allowed = false;
         } else if std::mem::take(&mut self.allowed) {
-            pair.composer.allow();
+            pair.allow();
         }
-        let outcome = pair.composer.key(&mut pair.engine, key);
-        if starting && pair.composer.is_composing() {
+        let outcome = pair.key(key);
+        if starting && pair.is_composing() {
             self.composition = self.composition.wrapping_add(1);
             self.started = press.time;
             let since = self.may_move.map_or(u32::MAX, |t| press.time.wrapping_sub(t));
@@ -342,7 +342,7 @@ impl HookState {
         if outcome == Outcome::PassThrough && matches!(key, Key::Tab | Key::Enter | Key::Escape) {
             self.may_move = Some(press.time);
         }
-        let list = pair.composer.list();
+        let list = pair.list();
         if list.is_some() || self.list_open {
             self.list_open = list.is_some();
             self.outbox.list = Some(list.cloned());
@@ -914,6 +914,37 @@ mod tests {
         Some(state)
     }
 
+    #[test]
+    fn korean_goes_straight_into_the_app() {
+        let data = TempAppData::new("hook-korean");
+        if !data.install_packs() {
+            return;
+        }
+        let mut state = HookState::new();
+        state.apply(Command::QuickVietnamese(true));
+        state.apply(Command::Pair(ActivePair::Compose(Box::new(data.load(PairId::EnKo).unwrap()))));
+        let mut app = String::new();
+        compose(&mut state, &mut app, "meetingdptj");
+        assert_eq!(app, "meeting에서");
+        assert!(hit(&mut state, press(VK_BACK.0)), "a letter, not the whole syllable");
+        apply_edit(&mut state, &mut app);
+        assert_eq!(app, "meeting엣", "ㅅ joins 에 until a vowel follows");
+        assert!(!hit(&mut state, press(VK_TAB.0)) && state.outbox.list.is_none(), "Tab is the app's");
+        assert!(!composing(&state));
+
+        // Windows' own Korean keyboard is on, so no answer comes: keys pass.
+        for c in "dkssud".chars() {
+            assert!(!hit(&mut state, press(c.to_ascii_uppercase() as u16)));
+        }
+        assert!(state.outbox.edit.is_none());
+        // Its Hangul key ends that, and the next word is checked again.
+        state.outbox.check = None;
+        assert!(!hit(&mut state, press(0x15)));
+        app.clear();
+        compose(&mut state, &mut app, "dkssud");
+        assert_eq!(app, "안녕");
+    }
+
     fn press(vk: u16) -> Press {
         Press { vk, ..Press::default() }
     }
@@ -949,7 +980,7 @@ mod tests {
     }
 
     fn composing(state: &HookState) -> bool {
-        matches!(&state.pair, ActivePair::Compose(pair) if pair.composer.is_composing())
+        matches!(&state.pair, ActivePair::Compose(pair) if pair.is_composing())
     }
 
     #[test]

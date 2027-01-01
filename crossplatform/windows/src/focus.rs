@@ -6,7 +6,7 @@
 //! Runs on the window thread, because the accessibility call goes to another
 //! process. The hook only reads the flag. A field that doesn't answer counts as
 //! normal text: many ordinary apps don't, and the alternative would be not being
-//! able to type Japanese there.
+//! able to type Japanese or Korean there.
 //!
 //! It also tells the hook when the focus goes to another field, however that
 //! happened: a correction must not delete characters there.
@@ -16,15 +16,17 @@ use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use windows::core::{IUnknown, Interface, VARIANT};
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
 use windows::Win32::System::Variant::{VariantChangeType, VAR_CHANGE_FLAGS, VT_UNKNOWN};
 use windows::Win32::UI::Accessibility::{
     AccessibleObjectFromEvent, AccessibleObjectFromWindow, IAccessible, SetWinEventHook,
     UnhookWinEvent, HWINEVENTHOOK,
 };
+use windows::Win32::UI::Input::Ime::ImmGetDefaultIMEWnd;
+use windows::Win32::UI::Input::KeyboardAndMouse::GetKeyboardLayout;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetGUIThreadInfo, IsChild, EVENT_OBJECT_FOCUS, GUITHREADINFO, OBJID_CLIENT, STATE_SYSTEM_PROTECTED,
+    GetGUIThreadInfo, GetWindowThreadProcessId, IsChild, SendMessageTimeoutW, SMTO_ABORTIFHUNG, WM_IME_CONTROL, EVENT_OBJECT_FOCUS, GUITHREADINFO, OBJID_CLIENT, STATE_SYSTEM_PROTECTED,
     WINEVENT_OUTOFCONTEXT,
 };
 
@@ -203,6 +205,31 @@ pub fn check_now() -> bool {
         PASSWORD_FOCUS.store(true, Ordering::Relaxed);
     }
     password
+}
+
+/// Whether Windows' own Korean keyboard is on and set to Hangul in the app in
+/// front. It would compose the same keys again.
+pub fn korean_ime_composes() -> bool {
+    const KOREAN: usize = 0x12; // LANG_KOREAN, the low 10 bits of a language id
+    const GET_MODE: usize = 0x0001; // IMC_GETCONVERSIONMODE
+    const HANGUL: usize = 0x0001; // IME_CMODE_NATIVE
+    unsafe {
+        let mut gti = GUITHREADINFO { cbSize: std::mem::size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+        if GetGUIThreadInfo(0, &mut gti).is_err() {
+            return false;
+        }
+        let window = if gti.hwndFocus.is_invalid() { gti.hwndActive } else { gti.hwndFocus };
+        let layout = GetKeyboardLayout(GetWindowThreadProcessId(window, None));
+        if layout.0 as usize & 0x3FF != KOREAN {
+            return false;
+        }
+        let ime = ImmGetDefaultIMEWnd(window);
+        let mut mode = 0;
+        // An app that hangs must not hang us.
+        !ime.is_invalid()
+            && SendMessageTimeoutW(ime, WM_IME_CONTROL, WPARAM(GET_MODE), LPARAM(0), SMTO_ABORTIFHUNG, 100, Some(&mut mode)).0 != 0
+            && mode & HANGUL != 0
+    }
 }
 
 unsafe fn focused_is_password() -> Option<bool> {

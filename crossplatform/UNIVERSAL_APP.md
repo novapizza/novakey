@@ -13,7 +13,8 @@ and a thin native app for each OS.
 | English + Vietnamese | `novakey-core` | In place | Shipping in NovaKey |
 | English + Japanese | JPKeyboard | In place, by sentence | In NovaKey, not released |
 | Vietnamese + Japanese | JPKeyboard | In place, by sentence | In NovaKey, early version |
-| English + Korean | New module | Not decided | Designed only |
+| English + Korean | `mixed/src/ko` | In place, by sentence | In NovaKey, early version |
+| Vietnamese + Korean | `mixed/src/ko` | In place, by sentence | In NovaKey, early version |
 | English + Chinese | New module | Not decided | Scope not decided |
 
 - **In place:** letters go straight into the app, and NovaKey fixes them with
@@ -162,6 +163,7 @@ hook must handle.
   |---|---|---|
   | `ja` | `jpk.dict`, `jpk.lm`, `jpk.enlm` | about 22 MB (about 15 MB zipped) |
   | `vi-mixed` | `vi/syllables.tsv`, `vi/marked.tsv`, `vi/vi.lm` | about 90 KB |
+  | `ko` | `ko/ko.lm`, `en_words.txt`, `en_extra.txt` | about 1 MB (0.4 MB zipped) |
 
 - **Location:** `%APPDATA%\NovaKey\packs\<name>\<version>\`.
 - **Verification:** build each pack's version and SHA-256 into the exe. The
@@ -253,8 +255,21 @@ doesn't publish the keyboard limit, and React Native's docs say 48 MB.
   `compose`. Android first, because of the iPhone memory limit.
 - **Linux:** a hook on X11. Wayland needs a Fcitx5 or IBus add-on.
 
-Korean and Chinese are engine work and can run alongside Phases 5 to 7. The
-design is in JPKeyboard's `docs/multilang-plan.md`.
+Chinese is engine work and can run alongside Phases 5 to 7. The design is in
+JPKeyboard's `docs/multilang-plan.md`.
+
+### Korean
+For native typists on the 2-beolsik layout. It has its own small engine instead
+of the shared one that plan describes: keys give Hangul by fixed rules, so it
+only decides which letters are Korean and which are English.
+- [x] Engine, model and test sets (`mixed/README.md`), composer, Windows pair.
+- [x] Vietnamese + Korean: the same engine with Telex as one more reading. It needs
+      the `ko` pack and the published `vi-mixed` pack.
+- [x] Upload `ko-1.zip` to the packs bucket.
+- [ ] Run `windows/tests/e2e.ps1`, and try it with Windows' own Korean keyboard on.
+- [ ] By hand in Slack, Teams, Chrome, Word and Windows Terminal: almost every
+      key rewrites the last syllable.
+- [ ] Beta with native Korean typists.
 
 ## Not in this plan
 

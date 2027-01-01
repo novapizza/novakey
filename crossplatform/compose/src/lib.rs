@@ -1,4 +1,5 @@
-//! jpk-compose: what the Japanese pairs do with each key while you type.
+//! jpk-compose: what the Japanese pairs do with each key while you type. English +
+//! Korean has a composer of its own (`ko.rs`), with the same keys and outcomes.
 //!
 //! They work like English + Vietnamese: letters go straight into the app, and
 //! when the keys turn out to mean something else the text is corrected with
@@ -12,6 +13,9 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use jpkcore::{Conversion, Engine, Kind, WordLang};
+
+mod ko;
+pub use ko::KoreanComposer;
 
 /// The composer looks at this many typed characters. It bounds what one key can
 /// cost (about a millisecond) and how far back a correction can reach.

@@ -60,6 +60,7 @@ pub fn kind_str(k: Kind) -> &'static str {
         Kind::Ja => "ja",
         Kind::En => "en",
         Kind::Vi => "vi",
+        Kind::Ko => "ko",
         Kind::Num => "num",
         Kind::Sym => "sym",
         Kind::Kana => "kana",
@@ -71,6 +72,7 @@ fn kind_from(s: &str) -> Kind {
     match s {
         "en" => Kind::En,
         "vi" => Kind::Vi,
+        "ko" => Kind::Ko,
         "num" => Kind::Num,
         "sym" => Kind::Sym,
         "kana" => Kind::Kana,

@@ -1,4 +1,4 @@
-use jpkcore::{builder, Dict, Engine, Lm, UserDict};
+use jpkcore::{builder, ko, Dict, Engine, Lm, UserDict};
 use std::env;
 use std::fs;
 use std::io::{self, BufRead, Write};
@@ -12,6 +12,9 @@ USAGE:
   jpk build [raw_dir] [out]        build dictionary (default data/raw -> data/jpk.dict)
   jpk train [corpus] [out]         word-pair model (default data/raw/jpn_sentences.tsv -> data/jpk.lm)
   jpk train-vi [corpus] [outdir]   Vietnamese syllables + model (default data/raw/vie_sentences.tsv -> data/vi), test sets in tests/vi
+  jpk train-ko [corpus...]         Korean model (default data/raw/kor_sentences.tsv -> data/ko), test set in tests/ko
+  jpk eval-ko [-v] <text>...       types Korean + English lines and compares; -v shows the wrong ones
+  jpk convert-ko <keys>...         convert keys of the Korean keyboard
   jpk repack                       rewrite dictionary + models in the compact format (checks they load back identical)
   jpk convert <text>...            convert and show segments + candidates
   jpk repl                         interactive; pick candidates to teach it
@@ -27,7 +30,8 @@ USAGE:
 Dictionary path: $JPK_DICT or data/jpk.dict
 User learning:   $JPK_USER or data/user.tsv
 Word-pair model: $JPK_LM or data/jpk.lm (set JPK_NO_LM=1 to disable)
-Language pair:   English + Japanese; JPK_PAIR=vi for Vietnamese + Japanese (data/vi)";
+Language pair:   English + Japanese; JPK_PAIR=vi for Vietnamese + Japanese, and
+                 in eval-ko and convert-ko for Vietnamese + Korean (data/vi)";
 
 fn dict_path() -> PathBuf {
     env::var("JPK_DICT").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from("data/jpk.dict"))
@@ -187,6 +191,61 @@ fn load_engine_with_user() -> Engine {
         Err(err) => eprintln!("ignoring {}: {err}", user_path().display()),
     }
     e
+}
+
+fn load_korean() -> ko::Korean {
+    let data = Path::new("data");
+    let engine = if env::var("JPK_PAIR").is_ok_and(|v| v == "vi") { ko::Korean::load_with_vietnamese(data, &data.join("vi")) } else { ko::Korean::load(data) };
+    engine.unwrap_or_else(|e| {
+        eprintln!("cannot load the Korean data: {e}\nrun `jpk train-ko` first");
+        std::process::exit(1);
+    })
+}
+
+/// Type each line of `file` and compare. The file has only the text: Hangul
+/// turns back into keys without doubt.
+fn eval_ko(engine: &ko::Korean, file: &str, verbose: bool) {
+    let text = fs::read_to_string(file).expect("read test");
+    let (mut lines, mut good_lines, mut words, mut bad_words, mut unsettled, mut typing, mut flips, mut slowest) = (0, 0, 0, 0, 0, 0, 0, 0.0f64);
+    let mut spent = 0.0;
+    for want in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        let Some(keys) = ko::train::keys_for(want) else {
+            eprintln!("cannot be typed: {want}");
+            continue;
+        };
+        // As it is typed: how often three or more characters on the screen change.
+        let mut shown = String::new();
+        for n in 1..=keys.len() {
+            let t = Instant::now();
+            let runs = engine.convert(&keys[..n], &[]);
+            let ms = t.elapsed().as_secs_f64() * 1000.0;
+            spent += ms;
+            slowest = slowest.max(ms);
+            typing += 1;
+            let now = ko::line(&keys[..n], &runs);
+            let same = shown.chars().zip(now.chars()).take_while(|(a, b)| a == b).count();
+            flips += (shown.chars().count() - same >= 3) as usize;
+            shown = now;
+        }
+        lines += 1;
+        let at_end = engine.convert_text(&keys);
+        let got = engine.convert_text(&format!("{keys} "));
+        unsettled += (at_end != want) as usize;
+        good_lines += (got.trim_end() == want) as usize;
+        let bad = got.split_whitespace().zip(want.split_whitespace()).filter(|(g, w)| g != w).count();
+        words += want.split_whitespace().count();
+        bad_words += bad;
+        if verbose && bad > 0 {
+            println!("  want {want}\n  got  {got}");
+        }
+    }
+    println!(
+        "{file}: {good_lines}/{lines} lines ({:.1}%), wrong words {bad_words}/{words} ({:.2}%), lines wrong at Enter {unsettled}, rewrites per 100 words {:.1}, key {:.3} ms avg {slowest:.2} max",
+        100.0 * good_lines as f64 / lines.max(1) as f64,
+        100.0 * bad_words as f64 / words.max(1) as f64,
+        100.0 * flips as f64 / words.max(1) as f64,
+        spent / typing.max(1) as f64,
+    );
 }
 
 fn read_tests(path: &Path) -> Vec<(String, String)> {
@@ -405,6 +464,38 @@ fn lcs_matched(got: &[char], want: &[char]) -> Vec<bool> {
 fn main() {
     let args: Vec<String> = env::args().collect();
     match args.get(1).map(String::as_str) {
+        Some("train-ko") => {
+            // Leaves out every 20th sentence, as a test.
+            let default = ["data/raw/kor_sentences.tsv".to_string()];
+            let files = if args.len() > 2 { &args[2..] } else { &default };
+            let text: String = files.iter().map(|f| fs::read_to_string(f).expect("read corpus") + "\n").collect();
+            let mut seen = std::collections::HashSet::new();
+            let letters = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).collect::<String>();
+            let sentences: Vec<&str> = text.lines().filter_map(|l| l.rsplit('\t').next()).map(str::trim).filter(|s| !s.is_empty() && seen.insert(letters(s))).collect();
+            let held = |i: usize| i % 20 == 0;
+            let lm = ko::train::train(sentences.iter().enumerate().filter(|(i, _)| !held(*i)).map(|(_, s)| *s), &fs::read_to_string("data/ko/ko_extra.txt").expect("read ko_extra.txt"));
+            let mut test = String::from("# Left out of the Korean model. From the Tatoeba project (CC BY 2.0 FR) and\n# Mozilla Common Voice (CC0). Generated by `jpk train-ko`.\n");
+            for s in sentences.iter().enumerate().filter(|(i, s)| held(*i) && ko::train::keys_for(s).is_some()).map(|(_, s)| s) {
+                test += &format!("{s}\n");
+            }
+            fs::write("tests/ko/holdout.txt", test).expect("write test");
+            lm.save(Path::new("data/ko/ko.lm")).expect("write model");
+            println!("{} sentences, {} pairs, {} triples", lm.sentences, lm.bi.len(), lm.skip.len());
+        }
+        Some("eval-ko") => {
+            let engine = load_korean();
+            let files: Vec<&String> = args[2..].iter().filter(|a| *a != "-v").collect();
+            for file in files {
+                eval_ko(&engine, file, args.iter().any(|a| a == "-v"));
+            }
+        }
+        Some("convert-ko") => {
+            let engine = load_korean();
+            for keys in &args[2..] {
+                let readings: Vec<String> = engine.convert(keys, &[]).iter().map(|r| format!("{:?}", r.reading)).collect();
+                println!("{}    {}", engine.convert_text(keys), readings.join(" "));
+            }
+        }
         Some("en-words") => {
             let corpus = PathBuf::from(args.get(2).map(String::as_str).unwrap_or("data/raw/eng_sentences.tsv"));
             let out = PathBuf::from(args.get(3).map(String::as_str).unwrap_or("data/en_words.txt"));

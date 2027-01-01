@@ -117,6 +117,14 @@ Type `uw` for a standalone `ư`.
   - `Restore` → suppress the key, emit the restore text, then re-inject the
     original word-break key at the end of the batch (injected input queues
     *behind* the original on Windows, so we append it to preserve order).
+- English + Korean reads the standard Korean keyboard (2-beolsik) and decides which
+  letters are Korean: `meetingdptj` is `meeting에서`. Shift+Space switches the last
+  word and is remembered; there is no choice list. In a syllable being typed,
+  Backspace takes one letter. If Windows' own Korean keyboard is set to Hangul,
+  NovaKey leaves the keys to it.
+- Vietnamese + Korean reads the same keys as Telex or 2-beolsik: `Haf Nooijdptj` is
+  `Hà Nội에서`. English words stay as typed. Shift+Space goes round the readings
+  that make sense: Korean, Vietnamese, English.
 - The Japanese pairs (`ActivePair::Compose`) type into the app the same way, but
   `jpk-compose` corrects the sentence rather than one word. The app always shows
   exactly what stays, so Enter, Esc, arrows, a click, a shortcut or losing the
@@ -165,12 +173,14 @@ Type `uw` for a standalone `ư`.
 ## Language pairs
 
 Choose a pair in the tray menu or Settings: English + Vietnamese (the default),
-English + Japanese, or Vietnamese + Japanese. The Japanese pairs load in the
+English + Japanese, Vietnamese + Japanese, English + Korean, or Vietnamese +
+Korean. The Japanese pairs load in the
 background and use about 125 MB of memory. The first time, NovaKey downloads their
 language data (about 14 MB) and switches when it is installed; the active pair
 keeps working meanwhile. The data goes to `%APPDATA%\NovaKey\packs`, with its
 licences in `NOTICES.txt`. Words you pick are remembered in
-`%APPDATA%\NovaKey\user.tsv` and `user-vi.tsv`, on this PC only.
+`%APPDATA%\NovaKey\user.tsv`, `user-vi.tsv`, `user-ko.tsv` and `user-vi-ko.tsv`, on
+this PC only.
 
 The packs are built by `packs/build_packs.py`. Their versions and SHA-256 hashes
 are in `packs/packs.txt`, which is built into the exe, so nothing else gets
