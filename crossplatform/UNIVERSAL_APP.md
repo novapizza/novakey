@@ -265,7 +265,7 @@ only decides which letters are Korean and which are English.
 - [x] Engine, model and test sets (`mixed/README.md`), composer, Windows pair.
 - [x] Vietnamese + Korean: the same engine with Telex as one more reading. It needs
       the `ko` pack and the published `vi-mixed` pack.
-- [ ] Upload `ko-1.zip` to the packs bucket. Until then choosing either pair fails.
+- [x] Upload `ko-1.zip` to the packs bucket.
 - [ ] Run `windows/tests/e2e.ps1`, and try it with Windows' own Korean keyboard on.
 - [ ] By hand in Slack, Teams, Chrome, Word and Windows Terminal: almost every
       key rewrites the last syllable.
